@@ -86,9 +86,9 @@ import {
   type BuiltBeat,
 } from '../shared';
 
-export function buildPlot(beat: Beat, index: number): BuiltBeat {
+export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const palette = [accent, theme.accent_alt, theme.warning, theme.accent_pink];
   const series = beat.series ?? [];

@@ -86,7 +86,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 
-export function buildOutro(beat: Beat, index: number): BuiltBeat {
+export function buildOutro(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
   const accent = beat.accent ?? theme.accent;
   const points = (beat.bullets?.length ? beat.bullets : sceneItems(beat).map(item => item.label)).slice(0, 4);

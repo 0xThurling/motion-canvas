@@ -87,9 +87,9 @@ import {
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
 
-export function buildCode(beat: Beat, index: number): BuiltBeat {
+export function buildCode(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const code = beat.code?.content ?? '';
   const codeLines = code.replace(/\t/g, '  ').split('\n');

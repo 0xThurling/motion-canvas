@@ -86,9 +86,9 @@ import {
   type BuiltBeat,
 } from '../shared';
 
-export function buildBullets(beat: Beat, index: number): BuiltBeat {
+export function buildBullets(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const bullets = (beat.bullets?.length ? beat.bullets : sceneItems(beat).map(item => item.label)).slice(0, 5);
   const fontSize = fitBody(bullets.reduce((a, b) => (b.length > a.length ? b : a), ''), 42);

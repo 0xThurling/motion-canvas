@@ -86,9 +86,9 @@ import {
   type BuiltBeat,
 } from '../shared';
 
-export function buildFormula(beat: Beat, index: number): BuiltBeat {
+export function buildFormula(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const formula = createRef<Node>();
   const tex = beat.formula ?? '';

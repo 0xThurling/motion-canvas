@@ -200,6 +200,7 @@ interface BuiltBeat {
   root: Layout;
   staggered: Node[];
   extras: ThreadGenerator[];
+  camera?: import('./camera').CameraPlan;
 }
 
 function header(root: Layout, beat: Beat, index: number, total: number): void {

@@ -86,9 +86,9 @@ import {
   type BuiltBeat,
 } from '../shared';
 
-export function buildSteps(beat: Beat, index: number): BuiltBeat {
+export function buildSteps(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const items = sceneItems(beat).slice(0, 5);
   const startX = -660;

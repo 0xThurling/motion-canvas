@@ -99,6 +99,20 @@ export interface Bar {
   color?: string;
 }
 
+export interface WordTiming {
+  text: string;
+  whitespace?: string;
+  start: number;
+  end: number;
+}
+
+export interface GraphGroup {
+  id: string;
+  label: string;
+  nodes: string[];
+  color?: string;
+}
+
 export interface Callout {
   text: string;
   x?: number;
@@ -162,6 +176,10 @@ export interface Beat {
   matmul_steps?: MatMulStep[];
   focus?: Focus[];
   callouts?: Callout[];
+  words?: WordTiming[];
+  groups?: GraphGroup[];
+  progressive?: boolean;
+  camera?: boolean;
   cues?: Cue[];
   code_focus?: number[];
   code_focus_at?: number[];

@@ -8,6 +8,7 @@ canvas, the transition, and the narration-synchronised cue schedule.
 import {
   Circle,
   Gradient,
+  Layout,
   Rect,
   makeScene2D,
 } from '@motion-canvas/2d';
@@ -28,22 +29,23 @@ import {
 } from '@motion-canvas/core';
 
 import {calloutLayer} from './annotations';
+import {applyCameraFraming, runCamera} from './camera';
+import {captionLayer} from './captions';
 import {BUILDERS, DEFAULT_BUILDER} from './components';
 import type {Beat, Storyboard} from './types';
 import {
   W,
   H,
   addAll,
-  caption,
   configureRuntime,
   mixHex,
   storyboard,
   theme,
 } from './shared';
 
-function buildBeat(beat: Beat, index: number) {
+function buildBeat(beat: Beat, index: number, chrome: Layout) {
   const builder = BUILDERS[beat.kind] ?? DEFAULT_BUILDER;
-  const built = builder(beat, index);
+  const built = builder(beat, index, chrome);
   built.extras.push(...calloutLayer(beat, built.root));
   return built;
 }
@@ -92,13 +94,24 @@ export function makeBeatScene(board: Storyboard, beat: Beat, index: number) {
       />,
     );
 
-    const built = buildBeat(beat, index);
-    caption(built.root, beat);
+    const chrome = new Layout({layout: false, width: W, height: H});
+    const built = buildBeat(beat, index, chrome);
+    built.extras.push(...captionLayer(chrome, beat));
     for (const node of built.staggered) {
       node.opacity(1);
       node.scale(1);
     }
-    addAll(view, built.root);
+
+    if (built.camera?.enabled) {
+      const viewport = new Layout({layout: false, width: W, height: H});
+      viewport.add(built.root);
+      view.add(viewport);
+      applyCameraFraming(viewport, built.camera);
+      built.extras.push(runCamera(viewport, beat, built.camera));
+    } else {
+      view.add(built.root);
+    }
+    view.add(chrome);
 
     const transitionDuration = storyboard.transition_duration ?? 0.45;
     if (index === 0) {

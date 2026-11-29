@@ -87,9 +87,9 @@ import {
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
 
-export function buildTokens(beat: Beat, index: number): BuiltBeat {
+export function buildTokens(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const tokens = (beat.tokens ?? []).slice(0, 8);
   const gap = 18;

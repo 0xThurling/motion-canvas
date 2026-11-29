@@ -86,7 +86,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 
-export function buildTitle(beat: Beat, index: number): BuiltBeat {
+export function buildTitle(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
   const accent = beat.accent ?? theme.accent;
   const title = beat.title ?? storyboard.title ?? storyboard.topic;

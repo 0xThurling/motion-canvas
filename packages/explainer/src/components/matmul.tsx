@@ -87,9 +87,9 @@ import {
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
 
-export function buildMatMul(beat: Beat, index: number): BuiltBeat {
+export function buildMatMul(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const alt = theme.accent_alt;
   const a = beat.matrix_a;

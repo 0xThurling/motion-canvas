@@ -1,5 +1,6 @@
 /** Semantic beat builders, registered by scene kind. */
 
+import type {Layout} from '@motion-canvas/2d';
 import type {Beat} from '../types';
 import type {BuiltBeat} from '../shared';
 
@@ -20,7 +21,7 @@ import {buildSteps} from './steps';
 import {buildTitle} from './title';
 import {buildTokens} from './tokens';
 
-export type Builder = (beat: Beat, index: number) => BuiltBeat;
+export type Builder = (beat: Beat, index: number, chrome: Layout) => BuiltBeat;
 
 /** Map scene kinds to their semantic builder. */
 export const BUILDERS: Record<string, Builder> = {

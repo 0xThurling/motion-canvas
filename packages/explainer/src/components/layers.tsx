@@ -86,9 +86,9 @@ import {
   type BuiltBeat,
 } from '../shared';
 
-export function buildLayers(beat: Beat, index: number): BuiltBeat {
+export function buildLayers(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const layers = (beat.layers ?? []).slice(0, 7);
   const gap = 24;

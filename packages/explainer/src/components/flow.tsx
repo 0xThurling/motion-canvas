@@ -87,12 +87,14 @@ import {
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
 
-export function buildFlow(beat: Beat, index: number): BuiltBeat {
+export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
-  header(root, beat, index, scenes.length);
+  header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
   const nodes = beat.nodes ?? [];
   const links = beat.flow_links ?? [];
+  const groups = beat.groups ?? [];
+  const progressive = beat.progressive ?? beat.kind === 'graph';
   const timelineCues = cuesFor(beat, 'flow');
   const steps: FlowStep[] = timelineCues.length
     ? timelineCues.map(cue => ({
@@ -104,12 +106,68 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
     : beat.flow_steps ?? [];
   const positions = new Map(nodes.map(node => [node.id, new Vector2(node.x, node.y)]));
   const nodeRefs = new Map<string, Rect>();
-  const linkRefs: {path: Spline; link: FlowLink}[] = [];
+  const groupRefs = new Map<string, Layout>();
+  const linkRefs: {path: Spline; link: FlowLink; label?: Txt}[] = [];
   const extras: ThreadGenerator[] = [];
   const stepLabel = createRef<Txt>();
+  const revealed = new Set<string>();
+  const visibleLinks = new Set<number>();
 
   if (nodes.length === 0 || links.length === 0) {
     return {root, staggered: [], extras: []};
+  }
+
+  const nodeHalfWidth = 143;
+  const nodeHalfHeight = 62;
+  const bounds = {
+    minX: Math.min(...nodes.map(node => node.x)) - nodeHalfWidth,
+    maxX: Math.max(...nodes.map(node => node.x)) + nodeHalfWidth,
+    minY: Math.min(...nodes.map(node => node.y)) - nodeHalfHeight,
+    maxY: Math.max(...nodes.map(node => node.y)) + nodeHalfHeight,
+  };
+
+  for (const group of groups) {
+    const members = group.nodes
+      .map(id => positions.get(id))
+      .filter((point): point is Vector2 => Boolean(point));
+    if (members.length === 0) continue;
+    const color = group.color ?? accent;
+    const minX = Math.min(...members.map(point => point.x)) - nodeHalfWidth - 26;
+    const maxX = Math.max(...members.map(point => point.x)) + nodeHalfWidth + 26;
+    const minY = Math.min(...members.map(point => point.y)) - nodeHalfHeight - 40;
+    const maxY = Math.max(...members.map(point => point.y)) + nodeHalfHeight + 26;
+    const box = new Layout({
+      layout: false,
+      x: (minX + maxX) / 2,
+      y: (minY + maxY) / 2,
+      width: maxX - minX,
+      height: maxY - minY,
+      opacity: progressive ? 0 : 1,
+    });
+    addAll(
+      box,
+      <Rect
+        width={maxX - minX}
+        height={maxY - minY}
+        radius={20}
+        fill={withAlpha(color, 0.05)}
+        stroke={withAlpha(color, 0.28)}
+        lineWidth={1.5}
+      />,
+      <Txt
+        x={0}
+        y={-(maxY - minY) / 2 - 18}
+        width={maxX - minX}
+        textAlign={'center'}
+        text={group.label.toUpperCase()}
+        fill={withAlpha(color, 0.85)}
+        fontFamily={theme.mono}
+        fontSize={15}
+        letterSpacing={2}
+      />,
+    );
+    groupRefs.set(group.id, box);
+    root.add(box);
   }
 
   for (const node of nodes) {
@@ -119,8 +177,8 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
         layout
         x={node.x}
         y={node.y}
-        width={286}
-        height={124}
+        width={nodeHalfWidth * 2}
+        height={nodeHalfHeight * 2}
         radius={16}
         fill={withAlpha(theme.surface, 0.5)}
         stroke={withAlpha(color, 0.55)}
@@ -130,6 +188,8 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
         alignItems={'start'}
         justifyContent={'center'}
         gap={8}
+        opacity={progressive ? 0 : 1}
+        scale={progressive ? 0.94 : 1}
       >
         <Txt
           text={node.label}
@@ -167,8 +227,8 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
     const nx = -uy;
     const ny = ux;
     const bow = (link.curve ?? 0.2) * distance;
-    const start: [number, number] = [source.x + ux * 155, source.y + uy * 70];
-    const end: [number, number] = [target.x - ux * 155, target.y - uy * 70];
+    const start: [number, number] = [source.x + ux * (nodeHalfWidth + 12), source.y + uy * (nodeHalfHeight + 8)];
+    const end: [number, number] = [target.x - ux * (nodeHalfWidth + 12), target.y - uy * (nodeHalfHeight + 8)];
     const mid: [number, number] = [
       (start[0] + end[0]) / 2 + nx * bow,
       (start[1] + end[1]) / 2 + ny * bow,
@@ -182,12 +242,14 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
         smoothness={0.5}
         endArrow
         arrowSize={12}
+        end={progressive ? 0 : 1}
+        opacity={progressive ? 0 : 1}
       />
     ) as Spline;
-    linkRefs.push({path, link});
     root.add(path);
+    let label: Txt | undefined;
     if (link.label) {
-      root.add(
+      label = (
         <Txt
           x={mid[0]}
           y={mid[1] - 24}
@@ -197,9 +259,12 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
           fill={withAlpha(color, 0.85)}
           fontFamily={theme.mono}
           fontSize={18}
-        />,
-      );
+          opacity={progressive ? 0 : 1}
+        />
+      ) as Txt;
+      root.add(label);
     }
+    linkRefs.push({path, link, label});
   }
 
   addAll(
@@ -234,12 +299,142 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
     );
   }
 
+  const width = bounds.maxX - bounds.minX;
+  const height = bounds.maxY - bounds.minY;
+  const wholeFit = Math.min(1, Math.min((CONTENT_WIDTH - 40) / width, 600 / height));
+  const progressiveBuild = progressive && nodes.length >= 4;
+  const veryLarge = width > 2400 || height > 900;
+  const cameraEnabled = beat.camera ?? (veryLarge || progressiveBuild || wholeFit < 0.999);
+  const centerX = (bounds.minX + bounds.maxX) / 2;
+  const centerY = (bounds.maxY + bounds.minY) / 2;
+
+  const validSteps = steps
+    .map(step => ({step, link: linkRefs[step.link]?.link}))
+    .filter(entry => Boolean(entry.link));
+  const cumulative = new Set<string>();
+  const frames = new Map<number, {x: number; y: number; zoom: number}>();
+  for (const {step, link} of validSteps) {
+    if (!link) continue;
+    cumulative.add(link.source);
+    cumulative.add(link.target);
+    const points = [...cumulative]
+      .map(id => positions.get(id))
+      .filter((point): point is Vector2 => Boolean(point));
+    if (points.length === 0) continue;
+    const revealGroups = groups.filter(group =>
+      group.nodes.some(id => cumulative.has(id)),
+    );
+    let minX = Math.min(...points.map(point => point.x)) - nodeHalfWidth - 40;
+    let maxX = Math.max(...points.map(point => point.x)) + nodeHalfWidth + 40;
+    let minY = Math.min(...points.map(point => point.y)) - nodeHalfHeight - 60;
+    let maxY = Math.max(...points.map(point => point.y)) + nodeHalfHeight + 30;
+    if (revealGroups.length > 0) {
+      minY -= 24;
+      maxY += 18;
+    }
+    const bw = Math.max(1, maxX - minX);
+    const bh = Math.max(1, maxY - minY);
+    const zoom = Math.max(
+      0.58,
+      Math.min(1.28, (CONTENT_WIDTH - 80) / bw, 420 / bh),
+    );
+    frames.set(step.link, {
+      x: (minX + maxX) / 2,
+      y: (minY + maxY) / 2 + 40,
+      zoom,
+    });
+  }
+
+  const targets: Record<string, {x: number; y: number; zoom: number}> = {};
+  if (cameraEnabled) {
+    for (const node of nodes) {
+      const frame = [...frames.values()].find(target => target.zoom > 0);
+      targets[`node:${node.id}`] = frame
+        ? {x: node.x, y: node.y + 40, zoom: Math.min(1.5, frame.zoom)}
+        : {x: node.x, y: node.y, zoom: 1.2};
+    }
+    linkRefs.forEach((_ref, linkIndex) => {
+      const frame = frames.get(linkIndex);
+      if (frame) targets[`link:${linkIndex}`] = frame;
+    });
+    for (const group of groups) {
+      const members = group.nodes
+        .map(id => positions.get(id))
+        .filter((point): point is Vector2 => Boolean(point));
+      if (members.length === 0) continue;
+      const minX = Math.min(...members.map(point => point.x)) - nodeHalfWidth - 40;
+      const maxX = Math.max(...members.map(point => point.x)) + nodeHalfWidth + 40;
+      const minY = Math.min(...members.map(point => point.y)) - nodeHalfHeight - 60;
+      const maxY = Math.max(...members.map(point => point.y)) + nodeHalfHeight + 30;
+      targets[`group:${group.id}`] = {
+        x: (minX + maxX) / 2,
+        y: (minY + maxY) / 2 + 30,
+        zoom: Math.max(
+          0.7,
+          Math.min(1.5, (CONTENT_WIDTH - 100) / Math.max(1, maxX - minX), 520 / Math.max(1, maxY - minY)),
+        ),
+      };
+    }
+  }
+
+  const opening =
+    (validSteps.length > 0 && frames.get(validSteps[0].step.link)) || {
+      x: centerX,
+      y: centerY,
+      zoom: Math.max(0.55, wholeFit),
+    };
+  const camera = cameraEnabled
+    ? {
+        enabled: true,
+        initial: opening,
+        targets,
+        bounds: {
+          minX: bounds.minX - 40,
+          maxX: bounds.maxX + 40,
+          minY: bounds.minY - 60,
+          maxY: bounds.maxY + 30,
+        },
+        restore: false,
+      }
+    : undefined;
+
   const flowAnimation = function* (): ThreadGenerator {
     const valid = steps.filter(step => Boolean(linkRefs[step.link]));
     const scheduled = scheduleCues(valid, beat, storyboard.lead_in ?? 0.45, {
       maxHold: 2.0,
       tail: 0.2,
     });
+    const revealNode = function* (id: string): ThreadGenerator {
+      if (revealed.has(id)) return;
+      revealed.add(id);
+      const card = nodeRefs.get(id);
+      if (!card) return;
+      yield* all(card.opacity(1, 0.32, easeOutCubic), card.scale(1, 0.32, easeOutCubic));
+    };
+    const revealGroup = function* (id: string): ThreadGenerator {
+      const box = groupRefs.get(id);
+      if (!box) return;
+      yield* box.opacity(1, 0.3, easeOutCubic);
+    };
+    const groupFor = (id: string) =>
+      groups.filter(group => group.nodes.includes(id)).map(group => group.id);
+
+    if (!progressive) {
+      revealed.clear();
+      nodes.forEach(node => revealed.add(node.id));
+      links.forEach((_link, linkIndex) => visibleLinks.add(linkIndex));
+    } else {
+      // Reveal groups connected to the very first step, so the stage is named
+      // before its nodes appear.
+      for (const step of valid.slice(0, 1)) {
+        const link = linkRefs[step.link]?.link;
+        if (!link) continue;
+        for (const groupId of [...groupFor(link.source), ...groupFor(link.target)]) {
+          groupRefs.get(groupId)?.opacity(1);
+        }
+      }
+    }
+
     yield* runCues(
       scheduled,
       ({cue: step}) => {
@@ -247,15 +442,30 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
         const sourceId = linkData.link.source;
         const targetId = linkData.link.target;
         stepLabel().text(step.label ?? linkData.link.label ?? '');
+        const willReveal = new Set([...revealed, sourceId, targetId]);
+        visibleLinks.add(step.link);
         linkData.path.end(0);
         return all(
-          ...nodes.map(node =>
-            nodeRefs
-              .get(node.id)!
-              .opacity(node.id === sourceId || node.id === targetId ? 1 : 0.35, 0.25),
-          ),
-          ...linkRefs.map(({path}) => path.opacity(0.18, 0.25)),
+          revealNode(sourceId),
+          revealNode(targetId),
+          ...groupFor(sourceId).map(groupId => revealGroup(groupId)),
+          ...groupFor(targetId).map(groupId => revealGroup(groupId)),
+          ...nodes
+            .filter(node => willReveal.has(node.id))
+            .map(node =>
+              nodeRefs
+                .get(node.id)!
+                .opacity(node.id === sourceId || node.id === targetId ? 1 : 0.55, 0.25),
+            ),
+          ...linkRefs.map(({path, label}, linkIndex) => {
+            if (linkIndex === step.link) return all(path.opacity(1, 0.2), waitFor(0));
+            if (visibleLinks.has(linkIndex)) {
+              return all(path.opacity(0.3, 0.2), label?.opacity(0.55, 0.2) ?? waitFor(0));
+            }
+            return waitFor(0);
+          }),
           linkData.path.opacity(1, 0.2),
+          linkData.label?.opacity(1, 0.2) ?? waitFor(0),
           // Draw the active connection itself from source to target. No
           // decorative travelling dot: the line and arrow are the explanation.
           linkData.path.end(1, 0.9, easeInOutCubic),
@@ -268,11 +478,17 @@ export function buildFlow(beat: Beat, index: number): BuiltBeat {
       },
       () =>
         all(
-          ...nodes.map(node => nodeRefs.get(node.id)!.opacity(1, 0.2)),
-          ...linkRefs.map(({path}) => path.opacity(0.55, 0.2)),
+          ...nodes
+            .filter(node => revealed.has(node.id))
+            .map(node => nodeRefs.get(node.id)!.opacity(0.82, 0.2)),
+          ...linkRefs.map(({path, label}, linkIndex) =>
+            visibleLinks.has(linkIndex)
+              ? all(path.opacity(0.55, 0.2), label?.opacity(0.9, 0.2) ?? waitFor(0))
+              : waitFor(0),
+          ),
         ),
     );
   };
   extras.push(flowAnimation());
-  return {root, staggered: [], extras};
+  return {root, staggered: [], extras, camera};
 }
