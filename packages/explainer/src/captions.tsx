@@ -25,6 +25,7 @@ interface Chunk {
 }
 
 export function captionLayer(root: Layout, beat: Beat): ThreadGenerator[] {
+  if ((globalThis as any).__captionsEnabled === false) return [];
   if (!storyboard.show_narration || !beat.narration) return [];
   if (['title', 'quote', 'outro'].includes(beat.kind)) return [];
 
@@ -32,7 +33,7 @@ export function captionLayer(root: Layout, beat: Beat): ThreadGenerator[] {
   if (words.length === 0) {
     const text =
       beat.narration.length > 190 ? `${beat.narration.slice(0, 187)}…` : beat.narration;
-    root.add(
+    const fallback = (
       <Txt
         x={0}
         y={H / 2 - 62}
@@ -43,8 +44,10 @@ export function captionLayer(root: Layout, beat: Beat): ThreadGenerator[] {
         fontFamily={theme.font}
         fontSize={21}
         opacity={0.8}
-      />,
-    );
+      />
+    ) as Txt;
+    root.add(fallback);
+    (globalThis as any).__captionRoot = fallback;
     return [];
   }
 
@@ -104,6 +107,7 @@ export function captionLayer(root: Layout, beat: Beat): ThreadGenerator[] {
     previousEnded = /[.!?…]$/.test(word.text);
   });
   root.add(strip);
+  (globalThis as any).__captionRoot = strip;
 
   const sceneStart = beat.start ?? 0;
 

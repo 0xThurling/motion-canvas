@@ -147,5 +147,5 @@ export function buildBullets(beat: Beat, index: number, chrome: Layout): BuiltBe
     list,
   );
 
-  return {root, staggered: rows, extras: [focusFlow(beat, rows)]};
+  return {root, staggered: rows, extras: [focusFlow(beat, rows, true)]};
 }

@@ -147,5 +147,5 @@ export function buildCompare(beat: Beat, index: number, chrome: Layout): BuiltBe
     </Circle>,
   );
 
-  return {root, staggered: groups, extras: [focusFlow(beat, groups)]};
+  return {root, staggered: groups, extras: [focusFlow(beat, groups, true)]};
 }

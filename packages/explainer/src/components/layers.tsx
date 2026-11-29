@@ -186,6 +186,6 @@ export function buildLayers(beat: Beat, index: number, chrome: Layout): BuiltBea
     );
   }
 
-  arrows.push(focusFlow(beat, blocks));
+  arrows.push(focusFlow(beat, blocks, true));
   return {root, staggered: blocks, extras: arrows};
 }

@@ -86,6 +86,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
+import {recordCueMotion} from '../motion';
 
 export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
@@ -220,7 +221,12 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     root.add(card as Rect);
   }
 
-  const routeLink = (source: Vector2, target: Vector2, link: FlowLink) => {
+  const routeLink = (
+    source: Vector2,
+    target: Vector2,
+    link: FlowLink,
+    lane = 0,
+  ) => {
     const sx = source.x;
     const sy = source.y;
     const tx = target.x;
@@ -240,7 +246,7 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
       });
       if (blocking) {
         const side = sx >= 0 ? 1 : -1;
-        const channel = sx + side * (nodeHalfWidth + 46);
+        const channel = sx + side * (nodeHalfWidth + 46) + lane * 14;
         points.push(
           [sx, sy],
           [channel, sy],
@@ -257,19 +263,24 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
       const direction = tx >= sx ? 1 : -1;
       const startX = sx + direction * (nodeHalfWidth + 2);
       const endX = tx - direction * (nodeHalfWidth + 2);
-      const midX = (startX + endX) / 2;
+      const midX = (startX + endX) / 2 + lane * 14;
       points.push([startX, sy], [midX, sy], [midX, ty], [endX, ty]);
     }
 
     return points;
   };
 
+  const laneUse = new Map<string, number>();
   for (const [linkIndex, link] of links.entries()) {
     const source = positions.get(link.source);
     const target = positions.get(link.target);
     if (!source || !target) continue;
     if (Math.hypot(target.x - source.x, target.y - source.y) < 1) continue;
-    const points = routeLink(source, target, link);
+    const channelKey = `${Math.round((source.x + target.x) / 60)}:${Math.round((source.y + target.y) / 60)}`;
+    const laneIndex = laneUse.get(channelKey) ?? 0;
+    laneUse.set(channelKey, laneIndex + 1);
+    const lane = (laneIndex % 3) - 1;
+    const points = routeLink(source, target, link, lane);
     const color = link.color ?? theme.accent_alt;
     const path = (
       <Line
@@ -462,6 +473,8 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
       if (!card) return;
       yield* all(card.opacity(1, 0.32, easeOutCubic), card.scale(1, 0.32, easeOutCubic));
     };
+    let focusNodes = new Set<string>();
+    let focusLink: number | null = null;
     const groupFor = (id: string) =>
       groups.filter(group => group.nodes.includes(id)).map(group => group.id);
     const updateGroup = function* (
@@ -508,49 +521,50 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
         const targetId = linkData.link.target;
         stepLabel().text(step.label ?? linkData.link.label ?? '');
         const willReveal = new Set([...revealed, sourceId, targetId]);
+        const nextFocus = new Set([sourceId, targetId]);
+        const fading = [...focusNodes].filter(id => !nextFocus.has(id));
+        const previousLink = focusLink;
+        focusNodes = nextFocus;
+        focusLink = step.link;
+        recordCueMotion(4 + groupFor(sourceId).length + groupFor(targetId).length);
         visibleLinks.add(step.link);
         linkData.path.end(0);
+        if (previousLink != null && previousLink !== step.link) {
+          linkRefs[previousLink].path.opacity(0.3, 0.2);
+          linkRefs[previousLink].label?.opacity(0.55, 0.2);
+        }
         return all(
           revealNode(sourceId),
           revealNode(targetId),
           ...groupFor(sourceId).map(groupId => updateGroup(groupId, willReveal)),
           ...groupFor(targetId).map(groupId => updateGroup(groupId, willReveal)),
-          ...nodes
-            .filter(node => willReveal.has(node.id))
-            .map(node =>
-              nodeRefs
-                .get(node.id)!
-                .opacity(node.id === sourceId || node.id === targetId ? 1 : 0.55, 0.25),
-            ),
-          ...linkRefs.map(({path, label}, linkIndex) => {
-            if (linkIndex === step.link) return all(path.opacity(1, 0.2), waitFor(0));
-            if (visibleLinks.has(linkIndex)) {
-              return all(path.opacity(0.3, 0.2), label?.opacity(0.55, 0.2) ?? waitFor(0));
-            }
-            return waitFor(0);
-          }),
+          ...fading.map(id => nodeRefs.get(id)!.opacity(0.55, 0.22)),
+          ...[...nextFocus].map(id => nodeRefs.get(id)!.opacity(1, 0.22)),
           linkData.path.opacity(1, 0.2),
           linkData.label?.opacity(1, 0.2) ?? waitFor(0),
-          // Draw the active connection itself from source to target. No
-          // decorative travelling dot: the line and arrow are the explanation.
-          linkData.path.end(1, 0.9, easeInOutCubic),
+          // Let the cards finish revealing before the connection starts.
           chain(
-            waitFor(0.9),
-            nodeRefs.get(targetId)?.scale(1.04, 0.3, easeOutCubic) ?? waitFor(0),
-            nodeRefs.get(targetId)?.scale(1, 0.45, easeOutCubic) ?? waitFor(0),
+            waitFor(0.22),
+            all(
+              linkData.path.end(1, 0.9, easeInOutCubic),
+              chain(
+                waitFor(0.7),
+                nodeRefs.get(targetId)?.scale(1.04, 0.3, easeOutCubic) ?? waitFor(0),
+                nodeRefs.get(targetId)?.scale(1, 0.45, easeOutCubic) ?? waitFor(0),
+              ),
+            ),
           ),
         );
       },
       () =>
         all(
-          ...nodes
-            .filter(node => revealed.has(node.id))
-            .map(node => nodeRefs.get(node.id)!.opacity(0.82, 0.2)),
-          ...linkRefs.map(({path, label}, linkIndex) =>
-            visibleLinks.has(linkIndex)
-              ? all(path.opacity(0.55, 0.2), label?.opacity(0.9, 0.2) ?? waitFor(0))
-              : waitFor(0),
-          ),
+          ...[...focusNodes].map(id => nodeRefs.get(id)!.opacity(0.82, 0.2)),
+          focusLink != null
+            ? all(
+                linkRefs[focusLink].path.opacity(0.55, 0.2),
+                linkRefs[focusLink].label?.opacity(0.9, 0.2) ?? waitFor(0),
+              )
+            : waitFor(0),
         ),
     );
   };

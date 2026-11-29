@@ -164,7 +164,7 @@ export function buildDiagram(beat: Beat, index: number, chrome: Layout): BuiltBe
     }
   });
 
-  arrows.push(focusFlow(beat, nodes));
+  arrows.push(focusFlow(beat, nodes, true));
   return {
     root,
     staggered: nodes,

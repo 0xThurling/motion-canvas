@@ -16,6 +16,7 @@ import {
 } from '@motion-canvas/core';
 
 import type {Beat, Cue} from './types';
+import {recordCueMotion} from './motion';
 
 export interface CameraTarget {
   x: number;
@@ -134,6 +135,7 @@ export function* runCamera(
       Math.abs(target.zoom - previous.zoom) < 0.12;
     if (unchanged) continue;
     previous = target;
+    recordCueMotion(1);
     yield* all(
       rig.position(
         [-target.x * target.zoom, -target.y * target.zoom],

@@ -104,21 +104,24 @@ export function makeBeatScene(board: Storyboard, beat: Beat, index: number) {
       node.scale(1);
     }
 
+    const reduced = Boolean((globalThis as any).__reducedMotion);
     if (built.camera?.enabled) {
       const viewport = new Layout({layout: false, width: W, height: H});
       viewport.add(built.root);
       view.add(viewport);
       applyCameraFraming(viewport, built.camera);
-      built.extras.push(runCamera(viewport, beat, built.camera));
+      if (!reduced) built.extras.push(runCamera(viewport, beat, built.camera));
     } else {
       view.add(built.root);
     }
     view.add(chrome);
 
-    const transitionDuration = storyboard.transition_duration ?? 0.45;
+    const transitionDuration = reduced
+      ? 0.12
+      : storyboard.transition_duration ?? 0.45;
     if (index === 0) {
       built.root.opacity(0);
-      yield* built.root.opacity(1, 0.5, easeOutCubic);
+      yield* built.root.opacity(1, reduced ? 0.12 : 0.5, easeOutCubic);
     } else {
       const transition = beat.transition ?? 'slide';
       const direction =

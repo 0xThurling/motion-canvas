@@ -10,6 +10,7 @@ import {
 
 import type {Beat, BlockStep} from '../types';
 import {cuesFor, runCues, scheduleCues} from '../cues';
+import {recordCueMotion} from '../motion';
 import {
   cellColor,
   createGridPanel,
@@ -93,56 +94,43 @@ export function buildBlocks(beat: Beat, index: number, chrome: Layout): BuiltBea
         maxHold: 2.1,
         tail: 0.2,
       });
+      let focused: [number, number] | null = null;
+      const restoreCell = (row: number, col: number) => {
+        const item = refs.cells[row][col];
+        if (!item) return;
+        item.fill(baseFills[row][col], 0.2);
+        item.stroke(baseStrokes[row][col], 0.2);
+        item.lineWidth(1.5, 0.2);
+        item.scale(1, 0.2, easeOutCubic);
+        item.opacity(0.76, 0.2);
+      };
       yield* runCues(
         scheduled,
         ({cue: step}) => {
           const cell = grid.cells[step.row][step.col];
           const color = cellColor(cell, accent);
+          const item = refs.cells[step.row][step.col];
           stepLabel().text(
-            step.label ??
-              [cell.label, cell.value].filter(Boolean).join(' · ') ??
-              '',
+            step.label ?? [cell.label, cell.value].filter(Boolean).join(' · '),
           );
+          if (focused && (focused[0] !== step.row || focused[1] !== step.col)) {
+            restoreCell(focused[0], focused[1]);
+          }
+          focused = [step.row, step.col];
+          recordCueMotion(2);
           return all(
-            ...refs.cells.map((row, rowIndex) =>
-              all(
-                ...row.map((item, colIndex) => {
-                  const active = rowIndex === step.row && colIndex === step.col;
-                  return all(
-                    item.fill(
-                      active ? withAlpha(color, 0.24) : baseFills[rowIndex][colIndex],
-                      0.22,
-                      easeInCubic,
-                    ),
-                    item.stroke(
-                      active ? color : baseStrokes[rowIndex][colIndex],
-                      0.22,
-                    ),
-                    item.lineWidth(active ? 2.5 : 1.5, 0.22),
-                    item.scale(active ? 1.05 : 1, 0.26, easeOutCubic),
-                    item.opacity(active ? 1 : 0.55, 0.22),
-                  );
-                }),
-              ),
-            ),
+            item.fill(withAlpha(color, 0.24), 0.22, easeInCubic),
+            item.stroke(color, 0.22),
+            item.lineWidth(2.5, 0.22),
+            item.scale(1.05, 0.26, easeOutCubic),
+            item.opacity(1, 0.22),
           );
         },
-        () =>
-          all(
-            ...refs.cells.map((row, rowIndex) =>
-              all(
-                ...row.map((item, colIndex) =>
-                  all(
-                    item.fill(baseFills[rowIndex][colIndex], 0.2),
-                    item.stroke(baseStrokes[rowIndex][colIndex], 0.2),
-                    item.lineWidth(1.5, 0.2),
-                    item.scale(1, 0.2, easeOutCubic),
-                    item.opacity(0.82, 0.2),
-                  ),
-                ),
-              ),
-            ),
-          ),
+        () => {
+          if (focused) restoreCell(focused[0], focused[1]);
+          focused = null;
+          return waitFor(0.2);
+        },
       );
     })(),
   ];

@@ -124,9 +124,10 @@ export function buildFormula(beat: Beat, index: number, chrome: Layout): BuiltBe
     />,
   );
 
+  const formulaNode = formula();
   return {
     root,
-    staggered: [textOpacity(formula())],
-    extras: [],
+    staggered: [textOpacity(formulaNode)],
+    extras: [focusFlow(beat, [formulaNode], true)],
   };
 }

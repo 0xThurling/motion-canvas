@@ -158,6 +158,6 @@ export function buildSteps(beat: Beat, index: number, chrome: Layout): BuiltBeat
     root.add(group);
   });
 
-  extras.push(focusFlow(beat, groups));
+  extras.push(focusFlow(beat, groups, true));
   return {root, staggered: groups, extras};
 }
