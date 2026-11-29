@@ -137,7 +137,7 @@ export function captionLayer(root: Layout, beat: Beat): ThreadGenerator[] {
           previousRef = entry.ref;
         }
       }
-      const tail = Math.max(0, (beat.start ?? 0) + (beat.duration ?? 0) - useTime() - 0.3);
+      const tail = Math.max(0, (beat.duration ?? 0) - useTime() - 0.3);
       if (tail > 0) yield* waitFor(tail);
       if (activeChunk >= 0) {
         yield* chunks[activeChunk].layout.opacity(0, 0.4);
