@@ -1,0 +1,269 @@
+import {Layout, Txt} from '@motion-canvas/2d';
+import * as THREE from 'three';
+
+import type {Beat, Surface3D} from '../types';
+import {ThreeLayer} from '../three-layer';
+import {
+  CONTENT_WIDTH,
+  H,
+  addAll,
+  header,
+  scenes,
+  theme,
+  type BuiltBeat,
+} from '../shared';
+
+function labelSprite(text: string, color = '#f3f4f6'): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const context = canvas.getContext('2d')!;
+  context.font = '600 44px Inter, system-ui, sans-serif';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = color;
+  context.fillText(text, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({map: texture, transparent: true, depthWrite: false}),
+  );
+  sprite.scale.set(1.9, 0.48, 1);
+  return sprite;
+}
+
+export function buildSurface3D(
+  beat: Beat,
+  index: number,
+  chrome: Layout,
+): BuiltBeat {
+  const root = new Layout({layout: false, width: 1920, height: 1080});
+  header(chrome, beat, index, scenes.length);
+  const surface = beat.surface3d;
+  if (!surface || surface.z.length < 4) {
+    return {root, staggered: [], extras: []};
+  }
+
+  if (surface.heading) {
+    addAll(
+      chrome,
+      <Txt
+        x={-CONTENT_WIDTH / 2 + 160}
+        y={-H / 2 + 302}
+        width={CONTENT_WIDTH - 320}
+        textAlign={'left'}
+        offset={[-1, -0.5]}
+        text={surface.heading}
+        fill={theme.foreground}
+        fontFamily={theme.font}
+        fontSize={28}
+        fontWeight={700}
+      />,
+    );
+  }
+  if (surface.subheading) {
+    addAll(
+      chrome,
+      <Txt
+        x={-CONTENT_WIDTH / 2 + 160}
+        y={-H / 2 + 334}
+        width={CONTENT_WIDTH - 320}
+        textAlign={'left'}
+        offset={[-1, -0.5]}
+        text={surface.subheading}
+        fill={theme.muted}
+        fontFamily={theme.font}
+        fontSize={17}
+      />,
+    );
+  }
+
+  const xRange = surface.x_range ?? [-2, 2];
+  const yRange = surface.y_range ?? [-2, 2];
+  const rows = surface.z.length;
+  const cols = surface.z[0].length;
+  const minZ = Math.min(...surface.z.flat());
+  const maxZ = Math.max(...surface.z.flat());
+  const spanZ = Math.max(1e-6, maxZ - minZ);
+  const height = (value: number) => ((value - minZ) / spanZ) * 2.6;
+  const worldX = (value: number) =>
+    -3 + ((value - xRange[0]) / (xRange[1] - xRange[0])) * 6;
+  const worldZ = (value: number) =>
+    -3 + ((value - yRange[0]) / (yRange[1] - yRange[0])) * 6;
+
+  const layer = new ThreeLayer({
+    x: 0,
+    y: 34,
+    layerWidth: 1500,
+    layerHeight: 720,
+    opacity: 0,
+    setup: (scene, camera) => {
+      scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+      const key = new THREE.DirectionalLight(0xffffff, 2.0);
+      key.position.set(5, 9, 6);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0x6e9bff, 1.0);
+      rim.position.set(-7, 5, -6);
+      scene.add(rim);
+
+      const positions: number[] = [];
+      const colors: number[] = [];
+      const indices: number[] = [];
+      const cold = new THREE.Color('#6E9BFF');
+      const mid = new THREE.Color('#44D7C4');
+      const warm = new THREE.Color('#F5C451');
+      const colorAt = (value: number) => {
+        const t = (value - minZ) / spanZ;
+        if (t < 0.55) return cold.clone().lerp(mid, t / 0.55);
+        return mid.clone().lerp(warm, (t - 0.55) / 0.45);
+      };
+
+      for (let row = 0; row < rows; row++) {
+        const yValue =
+          yRange[0] + (row / (rows - 1)) * (yRange[1] - yRange[0]);
+        for (let col = 0; col < cols; col++) {
+          const xValue =
+            xRange[0] + (col / (cols - 1)) * (xRange[1] - xRange[0]);
+          const zValue = surface.z[row][col];
+          positions.push(worldX(xValue), height(zValue), worldZ(yValue));
+          const color = colorAt(zValue);
+          colors.push(color.r, color.g, color.b);
+        }
+      }
+      for (let row = 0; row < rows - 1; row++) {
+        for (let col = 0; col < cols - 1; col++) {
+          const a = row * cols + col;
+          const b = a + 1;
+          const c = a + cols;
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(positions, 3),
+      );
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(
+        geometry,
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.52,
+          metalness: 0.04,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.94,
+        }),
+      );
+      scene.add(mesh);
+      scene.add(
+        new THREE.LineSegments(
+          new THREE.WireframeGeometry(geometry),
+          new THREE.LineBasicMaterial({
+            color: 0x10151d,
+            transparent: true,
+            opacity: 0.28,
+          }),
+        ),
+      );
+
+      const axes = new THREE.Group();
+      const axisMaterial = new THREE.LineBasicMaterial({
+        color: 0x9aa1ab,
+        transparent: true,
+        opacity: 0.6,
+      });
+      const cornerX = -3.4;
+      const cornerZ = 3.4;
+      [
+        [
+          [cornerX, 0, cornerZ],
+          [3.4, 0, cornerZ],
+        ],
+        [
+          [cornerX, 0, cornerZ],
+          [cornerX, 0, -3.4],
+        ],
+        [
+          [cornerX, 0, cornerZ],
+          [cornerX, 3.0, cornerZ],
+        ],
+      ].forEach(points => {
+        const axis = new THREE.BufferGeometry().setFromPoints(
+          points.map(point => new THREE.Vector3(point[0], point[1], point[2])),
+        );
+        axes.add(new THREE.Line(axis, axisMaterial));
+      });
+      scene.add(axes);
+
+      const xLabel = labelSprite(surface.x_label ?? 'x');
+      xLabel.position.set(3.8, 0.1, cornerZ);
+      scene.add(xLabel);
+      const yLabel = labelSprite(surface.y_label ?? 'y');
+      yLabel.position.set(cornerX, 0.1, -3.9);
+      scene.add(yLabel);
+      const zLabel = labelSprite(surface.z_label ?? 'z', '#44D7C4');
+      zLabel.position.set(cornerX - 0.35, 3.3, cornerZ);
+      scene.add(zLabel);
+
+      let pathLine: THREE.Line | null = null;
+      let pathPoints = 0;
+      if (surface.path && surface.path.length > 1) {
+        const pathVectors = surface.path.map(
+          point =>
+            new THREE.Vector3(
+              worldX(point[0]),
+              height(point[2]) + 0.05,
+              worldZ(point[1]),
+            ),
+        );
+        pathPoints = pathVectors.length;
+        const pathGeometry = new THREE.BufferGeometry().setFromPoints(pathVectors);
+        pathLine = new THREE.Line(
+          pathGeometry,
+          new THREE.LineBasicMaterial({color: 0xffffff, linewidth: 2}),
+        );
+        pathLine.geometry.setDrawRange(0, 0);
+        scene.add(pathLine);
+        for (const [index, point] of surface.path.entries()) {
+          const marker = new THREE.Mesh(
+            new THREE.SphereGeometry(index === surface.path!.length - 1 ? 0.09 : 0.045, 12, 12),
+            new THREE.MeshBasicMaterial({
+              color: index === surface.path!.length - 1 ? 0xf5c451 : 0xffffff,
+            }),
+          );
+          marker.position.set(
+            worldX(point[0]),
+            height(point[2]) + 0.06,
+            worldZ(point[1]),
+          );
+          scene.add(marker);
+        }
+      }
+
+      const ease = (value: number) => 1 - Math.pow(1 - value, 3);
+      return (time: number) => {
+        const angle = -0.66 + Math.sin(time * 0.14) * 0.12;
+        camera.position.set(Math.sin(angle) * 9.4, 6.2, Math.cos(angle) * 9.4);
+        camera.lookAt(0, 1.1, 0);
+        if (pathLine) {
+          const progress = ease(Math.max(0, Math.min(1, (time - 0.8) / 3.2)));
+          pathLine.geometry.setDrawRange(
+            0,
+            Math.max(2, Math.floor(pathPoints * progress)),
+          );
+        }
+      };
+    },
+  });
+  root.add(layer);
+
+  return {
+    root,
+    staggered: [],
+    extras: [layer.opacity(1, 0.5)],
+  };
+}

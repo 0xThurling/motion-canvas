@@ -130,6 +130,18 @@ export interface Overlay {
   until?: number;
 }
 
+export interface Surface3D {
+  heading?: string;
+  subheading?: string;
+  x_label?: string;
+  y_label?: string;
+  z_label?: string;
+  x_range?: [number, number];
+  y_range?: [number, number];
+  z: number[][];
+  path?: number[][];
+}
+
 export interface CompositePanel {
   kind?: 'formula' | 'text' | 'metric' | 'badge' | 'blocks';
   region?: 'left' | 'right' | 'top' | 'bottom' | 'main' | 'sidebar';
@@ -252,6 +264,7 @@ export interface Beat {
   grid?: BlockGrid;
   chart3d?: Chart3D;
   composite?: CompositePanel[];
+  surface3d?: Surface3D;
   overlays?: Overlay[];
   grid_steps?: BlockStep[];
   words?: WordTiming[];
