@@ -1,0 +1,188 @@
+import type {Theme} from './theme';
+
+export interface Item {
+  label: string;
+  detail?: string;
+}
+
+export interface Side {
+  title?: string;
+  points: string[];
+}
+
+export interface CodeSample {
+  language: string;
+  content: string;
+}
+
+export interface TokenLink {
+  source: number;
+  target: number;
+  weight?: number;
+  label?: string;
+}
+
+export interface MatrixHighlight {
+  row: number;
+  col: number;
+  label?: string;
+}
+
+export interface Layer {
+  label: string;
+  detail?: string;
+}
+
+export interface Focus {
+  index: number;
+  label?: string;
+  at?: number;
+  until?: number;
+}
+
+export interface MatrixInput {
+  label: string;
+  values: number[][];
+  row_labels?: string[];
+  col_labels?: string[];
+}
+
+export interface MatMulStep {
+  row: number;
+  col: number;
+  label?: string;
+  at?: number;
+  until?: number;
+}
+
+export interface FlowNode {
+  id: string;
+  label: string;
+  detail?: string;
+  x: number;
+  y: number;
+  color?: string;
+}
+
+export interface FlowLink {
+  source: string;
+  target: string;
+  label?: string;
+  color?: string;
+  curve?: number;
+}
+
+export interface FlowStep {
+  link: number;
+  direction?: 'forward' | 'backward';
+  label?: string;
+  at?: number;
+  until?: number;
+}
+
+export interface PlotSeries {
+  label: string;
+  points: number[][];
+  color?: string;
+}
+
+export interface PlotAnnotation {
+  x: number;
+  y: number;
+  text: string;
+}
+
+export interface Bar {
+  label: string;
+  value: number;
+  detail?: string;
+  color?: string;
+}
+
+export interface Callout {
+  text: string;
+  x?: number;
+  y?: number;
+  kind?: 'callout' | 'bracket' | 'value' | 'badge';
+  target_x?: number;
+  target_y?: number;
+  accent?: string;
+  at?: number;
+  until?: number;
+}
+
+export interface Cue {
+  type: string;
+  index?: number;
+  line?: number;
+  link?: number;
+  row?: number;
+  col?: number;
+  label?: string;
+  at?: number;
+  until?: number;
+}
+
+export interface Beat {
+  id?: string;
+  kind: string;
+  title?: string;
+  subtitle?: string;
+  narration?: string;
+  bullets?: string[];
+  items?: Item[];
+  left?: Side;
+  right?: Side;
+  code?: CodeSample;
+  formula?: string;
+  attribution?: string;
+  accent?: string;
+  caption?: string;
+  transition?: 'fade' | 'slide' | 'slide-left' | 'slide-right' | 'slide-up' | 'slide-down' | 'zoom' | 'zoom-out';
+  tokens?: string[];
+  links?: TokenLink[];
+  row_labels?: string[];
+  col_labels?: string[];
+  values?: number[][];
+  highlights?: MatrixHighlight[];
+  layers?: Layer[];
+  x_label?: string;
+  y_label?: string;
+  x_range?: number[];
+  y_range?: number[];
+  series?: PlotSeries[];
+  annotations?: PlotAnnotation[];
+  bars?: Bar[];
+  unit?: string;
+  nodes?: FlowNode[];
+  flow_links?: FlowLink[];
+  flow_steps?: FlowStep[];
+  matrix_a?: MatrixInput;
+  matrix_b?: MatrixInput;
+  matmul_steps?: MatMulStep[];
+  focus?: Focus[];
+  callouts?: Callout[];
+  cues?: Cue[];
+  code_focus?: number[];
+  code_focus_at?: number[];
+  code_focus_until?: number[];
+  audio_duration?: number;
+  start?: number;
+  duration?: number;
+}
+
+export interface Storyboard {
+  topic: string;
+  title?: string;
+  theme?: Partial<Theme>;
+  show_narration?: boolean;
+  width?: number;
+  height?: number;
+  total_duration?: number;
+  lead_in?: number;
+  tail?: number;
+  transition_duration?: number;
+  scenes: Beat[];
+}
+
+

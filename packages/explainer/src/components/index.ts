@@ -1,0 +1,46 @@
+/** Semantic beat builders, registered by scene kind. */
+
+import type {Beat} from '../types';
+import type {BuiltBeat} from '../shared';
+
+import {buildBars} from './bars';
+import {buildBullets} from './bullets';
+import {buildCode} from './code';
+import {buildCompare} from './compare';
+import {buildDiagram} from './diagram';
+import {buildFlow} from './flow';
+import {buildFormula} from './formula';
+import {buildLayers} from './layers';
+import {buildMatMul} from './matmul';
+import {buildMatrix} from './matrix';
+import {buildOutro} from './outro';
+import {buildPlot} from './plot';
+import {buildQuote} from './quote';
+import {buildSteps} from './steps';
+import {buildTitle} from './title';
+import {buildTokens} from './tokens';
+
+export type Builder = (beat: Beat, index: number) => BuiltBeat;
+
+/** Map scene kinds to their semantic builder. */
+export const BUILDERS: Record<string, Builder> = {
+  graph: buildFlow,
+  bars: buildBars,
+  bullets: buildBullets,
+  code: buildCode,
+  compare: buildCompare,
+  diagram: buildDiagram,
+  flow: buildFlow,
+  formula: buildFormula,
+  layers: buildLayers,
+  matmul: buildMatMul,
+  matrix: buildMatrix,
+  outro: buildOutro,
+  plot: buildPlot,
+  quote: buildQuote,
+  steps: buildSteps,
+  title: buildTitle,
+  tokens: buildTokens,
+};
+
+export const DEFAULT_BUILDER: Builder = BUILDERS.bullets;
