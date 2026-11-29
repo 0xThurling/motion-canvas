@@ -81,6 +81,8 @@ export function cueCameraKey(cue: Cue): string | null {
       return `link:${cue.link ?? 0}`;
     case 'matmul':
       return `cell:${cue.row ?? 0}:${cue.col ?? 0}`;
+    case 'block':
+      return `block:${cue.row ?? 0}:${cue.col ?? 0}`;
     case 'callout':
       return `callout:${cue.index ?? 0}`;
     default:

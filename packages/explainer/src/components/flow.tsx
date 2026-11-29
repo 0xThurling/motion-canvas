@@ -107,7 +107,7 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
   const positions = new Map(nodes.map(node => [node.id, new Vector2(node.x, node.y)]));
   const nodeRefs = new Map<string, Rect>();
   const groupRefs = new Map<string, Layout>();
-  const linkRefs: {path: Spline; link: FlowLink; label?: Txt}[] = [];
+  const linkRefs: {path: Line; link: FlowLink; label?: Txt}[] = [];
   const extras: ThreadGenerator[] = [];
   const stepLabel = createRef<Txt>();
   const revealed = new Set<string>();
@@ -170,6 +170,11 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     root.add(box);
   }
 
+  // Links live behind the cards. This is what keeps a large diagram from
+  // looking like lines are painted over the nodes.
+  const linkLayer = new Layout({layout: false});
+  root.add(linkLayer);
+
   for (const node of nodes) {
     const color = node.color ?? accent;
     const card = (
@@ -214,55 +219,100 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     root.add(card as Rect);
   }
 
-  for (const link of links) {
+  const routeLink = (source: Vector2, target: Vector2, link: FlowLink) => {
+    const sx = source.x;
+    const sy = source.y;
+    const tx = target.x;
+    const ty = target.y;
+    const sameColumn = Math.abs(tx - sx) < 70;
+    const sameRow = Math.abs(ty - sy) < 40;
+    const points: [number, number][] = [];
+
+    if (sameColumn) {
+      const direction = ty >= sy ? 1 : -1;
+      let clearance = nodeHalfHeight + 2;
+      const blocking = nodes.some(node => {
+        if (Math.abs(node.x - sx) > 20) return false;
+        const between =
+          direction > 0 ? node.y > sy + 20 && node.y < ty - 20 : node.y < sy - 20 && node.y > ty + 20;
+        return between;
+      });
+      if (blocking) {
+        const side = sx >= 0 ? 1 : -1;
+        const channel = sx + side * (nodeHalfWidth + 46);
+        points.push(
+          [sx, sy],
+          [channel, sy],
+          [channel, ty],
+          [tx, ty],
+        );
+      } else {
+        points.push([sx, sy + direction * clearance], [tx, ty - direction * clearance]);
+      }
+    } else if (sameRow) {
+      const direction = tx >= sx ? 1 : -1;
+      points.push([sx + direction * (nodeHalfWidth + 2), sy], [tx - direction * (nodeHalfWidth + 2), ty]);
+    } else {
+      const direction = tx >= sx ? 1 : -1;
+      const startX = sx + direction * (nodeHalfWidth + 2);
+      const endX = tx - direction * (nodeHalfWidth + 2);
+      const midX = (startX + endX) / 2;
+      points.push([startX, sy], [midX, sy], [midX, ty], [endX, ty]);
+    }
+
+    return points;
+  };
+
+  for (const [linkIndex, link] of links.entries()) {
     const source = positions.get(link.source);
     const target = positions.get(link.target);
     if (!source || !target) continue;
-    const dx = target.x - source.x;
-    const dy = target.y - source.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance < 1) continue;
-    const ux = dx / distance;
-    const uy = dy / distance;
-    const nx = -uy;
-    const ny = ux;
-    const bow = (link.curve ?? 0.2) * distance;
-    const start: [number, number] = [source.x + ux * (nodeHalfWidth + 12), source.y + uy * (nodeHalfHeight + 8)];
-    const end: [number, number] = [target.x - ux * (nodeHalfWidth + 12), target.y - uy * (nodeHalfHeight + 8)];
-    const mid: [number, number] = [
-      (start[0] + end[0]) / 2 + nx * bow,
-      (start[1] + end[1]) / 2 + ny * bow,
-    ];
+    if (Math.hypot(target.x - source.x, target.y - source.y) < 1) continue;
+    const points = routeLink(source, target, link);
     const color = link.color ?? theme.accent_alt;
     const path = (
-      <Spline
-        points={[start, mid, end]}
+      <Line
+        points={points}
         stroke={withAlpha(color, 0.55)}
         lineWidth={2.5}
-        smoothness={0.5}
+        radius={14}
         endArrow
         arrowSize={12}
         end={progressive ? 0 : 1}
         opacity={progressive ? 0 : 1}
       />
-    ) as Spline;
-    root.add(path);
+    ) as Line;
+    linkLayer.add(path);
     let label: Txt | undefined;
     if (link.label) {
+      const longest = points.reduce(
+        (best, point, index) => {
+          if (index === 0) return best;
+          const previous = points[index - 1];
+          const length = Math.hypot(point[0] - previous[0], point[1] - previous[1]);
+          return length > best.length
+            ? {length, x: (point[0] + previous[0]) / 2, y: (point[1] + previous[1]) / 2}
+            : best;
+        },
+        {length: 0, x: points[0][0], y: points[0][1]},
+      );
+      const vertical = points.length > 3;
+      const x = vertical ? points[1][0] + 12 : longest.x;
+      const y = vertical ? (points[1][1] + points[2][1]) / 2 : longest.y - 16;
       label = (
         <Txt
-          x={mid[0]}
-          y={mid[1] - 24}
-          width={360}
-          textAlign={'center'}
+          x={x}
+          y={y + (linkIndex % 3) * 14}
+          width={vertical ? 220 : 360}
+          textAlign={vertical ? 'left' : 'center'}
           text={link.label}
-          fill={withAlpha(color, 0.85)}
+          fill={withAlpha(color, 0.9)}
           fontFamily={theme.mono}
-          fontSize={18}
+          fontSize={16}
           opacity={progressive ? 0 : 1}
         />
       ) as Txt;
-      root.add(label);
+      linkLayer.add(label);
     }
     linkRefs.push({path, link, label});
   }

@@ -5,6 +5,7 @@ import type {Beat} from '../types';
 import type {BuiltBeat} from '../shared';
 
 import {buildBars} from './bars';
+import {buildBlocks} from './blocks';
 import {buildBullets} from './bullets';
 import {buildCode} from './code';
 import {buildCompare} from './compare';
@@ -26,6 +27,7 @@ export type Builder = (beat: Beat, index: number, chrome: Layout) => BuiltBeat;
 /** Map scene kinds to their semantic builder. */
 export const BUILDERS: Record<string, Builder> = {
   graph: buildFlow,
+  blocks: buildBlocks,
   bars: buildBars,
   bullets: buildBullets,
   code: buildCode,

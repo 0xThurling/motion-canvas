@@ -99,6 +99,34 @@ export interface Bar {
   color?: string;
 }
 
+export interface BlockCell {
+  label?: string;
+  value?: string;
+  detail?: string;
+  color?: string;
+  state?: 'normal' | 'positive' | 'negative' | 'muted';
+}
+
+export interface BlockGrid {
+  heading?: string;
+  subheading?: string;
+  columns: string[];
+  rows: string[];
+  cells: BlockCell[][];
+  cell_width?: number;
+  cell_height?: number;
+  gap?: number;
+  unit?: string;
+}
+
+export interface BlockStep {
+  row: number;
+  col: number;
+  label?: string;
+  at?: number;
+  until?: number;
+}
+
 export interface WordTiming {
   text: string;
   whitespace?: string;
@@ -176,6 +204,8 @@ export interface Beat {
   matmul_steps?: MatMulStep[];
   focus?: Focus[];
   callouts?: Callout[];
+  grid?: BlockGrid;
+  grid_steps?: BlockStep[];
   words?: WordTiming[];
   groups?: GraphGroup[];
   progressive?: boolean;
