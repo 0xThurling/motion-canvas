@@ -281,28 +281,11 @@ export function buildChart3D(beat: Beat, index: number, chrome: Layout): BuiltBe
           lineWidth={1}
         />,
       );
-      const topPoint = relative(project(entry.x, bar.height + 0.08, bar.z));
-      const valueLabel = (
-        <Txt
-          x={topPoint[0]}
-          y={topPoint[1]}
-          width={120}
-          textAlign={'center'}
-          text={chart.unit ? `${bar.value}${chart.unit}` : `${bar.value}`}
-          fill={withAlpha(bar.color, 0.95)}
-          fontFamily={theme.mono}
-          fontSize={13}
-          opacity={0}
-        />
-      ) as Txt;
-      barNode.add(valueLabel);
       barAnimations.push(
         all(
           waitFor(0.15 + entry.column * 0.09 + bar.row * 0.04),
           barNode.opacity(1, 0.25, easeOutCubic),
           barNode.scale([1, 1], 0.55, easeOutCubic),
-          waitFor(0.4),
-          valueLabel.opacity(1, 0.25),
         ),
       );
     }
