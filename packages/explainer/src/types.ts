@@ -115,6 +115,7 @@ export interface Chart3D {
   unit?: string;
   yaw?: number;
   tilt?: number;
+  renderer?: 'isometric' | 'webgl';
 }
 
 export interface Overlay {
@@ -127,6 +128,20 @@ export interface Overlay {
   accent?: string;
   at?: number;
   until?: number;
+}
+
+export interface CompositePanel {
+  kind?: 'formula' | 'text' | 'metric' | 'badge' | 'blocks';
+  region?: 'left' | 'right' | 'top' | 'bottom' | 'main' | 'sidebar';
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  heading?: string;
+  content?: string;
+  grid?: BlockGrid;
+  accent?: string;
+  font_size?: number;
 }
 
 export interface BlockCell {
@@ -236,6 +251,7 @@ export interface Beat {
   callouts?: Callout[];
   grid?: BlockGrid;
   chart3d?: Chart3D;
+  composite?: CompositePanel[];
   overlays?: Overlay[];
   grid_steps?: BlockStep[];
   words?: WordTiming[];

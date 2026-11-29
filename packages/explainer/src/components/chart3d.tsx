@@ -12,6 +12,8 @@ import {
 } from '@motion-canvas/core';
 
 import type {Beat} from '../types';
+import * as THREE from 'three';
+import {ThreeLayer} from '../three-layer';
 import {focusFlow} from '../shared';
 import {
   CONTENT_WIDTH,
@@ -31,6 +33,10 @@ export function buildChart3D(beat: Beat, index: number, chrome: Layout): BuiltBe
   const chart = beat.chart3d;
   if (!chart || chart.categories.length === 0 || chart.series.length === 0) {
     return {root, staggered: [], extras: []};
+  }
+
+  if (chart.renderer === 'webgl') {
+    return buildWebGLChart(beat, chrome, chart, index);
   }
 
   const accent = beat.accent ?? theme.accent;
@@ -333,4 +339,184 @@ export function buildChart3D(beat: Beat, index: number, chrome: Layout): BuiltBe
   if (focus) extras.push(focus);
 
   return {root, staggered: [], extras};
+}
+
+
+function labelSprite(text: string, color: string): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const context = canvas.getContext('2d')!;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.font = '600 44px Inter, system-ui, sans-serif';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = color;
+  context.fillText(text, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({map: texture, transparent: true, depthWrite: false}),
+  );
+  sprite.scale.set(1.9, 0.48, 1);
+  return sprite;
+}
+
+function buildWebGLChart(
+  beat: Beat,
+  chrome: Layout,
+  chart: NonNullable<Beat['chart3d']>,
+  index: number,
+): BuiltBeat {
+  const root = new Layout({layout: false, width: 1920, height: 1080});
+  header(chrome, beat, index, scenes.length);
+  const accent = beat.accent ?? theme.accent;
+  const palette = [accent, theme.accent_alt, theme.warning, theme.accent_pink, theme.accent_warm];
+  const categories = chart.categories;
+  const series = chart.series;
+  const maxValue = chart.y_max ?? Math.max(1, ...series.flatMap(item => item.values));
+
+  if (chart.heading) {
+    chrome.add(
+      <Txt
+        x={-CONTENT_WIDTH / 2 + 160}
+        y={-H / 2 + 302}
+        width={CONTENT_WIDTH - 320}
+        textAlign={'left'}
+        offset={[-1, -0.5]}
+        text={chart.heading}
+        fill={theme.foreground}
+        fontFamily={theme.font}
+        fontSize={28}
+        fontWeight={700}
+      />,
+    );
+  }
+  if (chart.subheading) {
+    chrome.add(
+      <Txt
+        x={-CONTENT_WIDTH / 2 + 160}
+        y={-H / 2 + 334}
+        width={CONTENT_WIDTH - 320}
+        textAlign={'left'}
+        offset={[-1, -0.5]}
+        text={chart.subheading}
+        fill={theme.muted}
+        fontFamily={theme.font}
+        fontSize={17}
+      />,
+    );
+  }
+
+  const layer = new ThreeLayer({
+    x: 0,
+    y: 30,
+    layerWidth: 1500,
+    layerHeight: 720,
+    opacity: 0,
+    setup: (scene, camera) => {
+      scene.add(new THREE.AmbientLight(0xffffff, 1.25));
+      const key = new THREE.DirectionalLight(0xffffff, 2.1);
+      key.position.set(6, 10, 4);
+      scene.add(key);
+      const fill = new THREE.DirectionalLight(0x88aaff, 0.9);
+      fill.position.set(-8, 6, -6);
+      scene.add(fill);
+
+      const floor = new THREE.GridHelper(14, 14, 0x3a4150, 0x2a303a);
+      floor.position.y = -0.01;
+      scene.add(floor);
+
+      const bars: {
+        mesh: THREE.Mesh;
+        height: number;
+        delay: number;
+        color: THREE.Color;
+      }[] = [];
+      const columns = categories.length;
+      const rows = series.length;
+      series.forEach((entry, row) => {
+        entry.values.forEach((value, column) => {
+          const height = Math.max(0.05, (value / maxValue) * 5.2);
+          const color = new THREE.Color(entry.color ?? palette[row % palette.length]);
+          const geometry = new THREE.BoxGeometry(0.62, 1, 0.62);
+          geometry.translate(0, 0.5, 0);
+          const material = new THREE.MeshStandardMaterial({
+            color,
+            roughness: 0.42,
+            metalness: 0.08,
+            transparent: true,
+            opacity: 0.96,
+          });
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.position.set(
+            (column - (columns - 1) / 2) * 1.45,
+            0,
+            (row - (rows - 1) / 2) * 1.2,
+          );
+          scene.add(mesh);
+          bars.push({
+            mesh,
+            height,
+            delay: column * 0.08 + row * 0.05,
+            color,
+          });
+        });
+      });
+
+      categories.forEach((label, column) => {
+        const sprite = labelSprite(
+          label,
+          '#f3f4f6',
+        );
+        sprite.position.set(
+          (column - (columns - 1) / 2) * 1.45,
+          0.2,
+          (rows / 2) * 1.2 + 0.55,
+        );
+        scene.add(sprite);
+      });
+
+      const ease = (value: number) => 1 - Math.pow(1 - value, 3);
+      return (time: number) => {
+        for (const bar of bars) {
+          const progress = ease(
+            Math.max(0, Math.min(1, (time - 0.35 - bar.delay) / 0.85)),
+          );
+          bar.mesh.scale.y = Math.max(0.001, bar.height * progress);
+        }
+        const angle = -0.62 + Math.sin(time * 0.18) * 0.14;
+        const radius = 8.6;
+        camera.position.set(Math.sin(angle) * radius, 6.0, Math.cos(angle) * radius);
+        camera.lookAt(0, 1.5, 0);
+      };
+    },
+  });
+  root.add(layer);
+
+  const legendX = CONTENT_WIDTH / 2 - 280;
+  const legendY = -H / 2 + 340;
+  series.forEach((entry, row) => {
+    const color = entry.color ?? palette[row % palette.length];
+    addAll(
+      chrome,
+      <Rect x={legendX} y={legendY + row * 28} width={18} height={18} radius={4} fill={color} />,
+      <Txt
+        x={legendX + 34}
+        y={legendY + row * 28}
+        width={220}
+        textAlign={'left'}
+        text={entry.label}
+        fill={theme.muted}
+        fontFamily={theme.font}
+        fontSize={15}
+      />,
+    );
+  });
+
+  return {
+    root,
+    staggered: [],
+    extras: [layer.opacity(1, 0.45)],
+  };
 }

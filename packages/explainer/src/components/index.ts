@@ -7,6 +7,7 @@ import type {BuiltBeat} from '../shared';
 import {buildBars} from './bars';
 import {buildBlocks} from './blocks';
 import {buildChart3D} from './chart3d';
+import {buildComposite} from './composite';
 import {buildBullets} from './bullets';
 import {buildCode} from './code';
 import {buildCompare} from './compare';
@@ -30,6 +31,7 @@ export const BUILDERS: Record<string, Builder> = {
   graph: buildFlow,
   blocks: buildBlocks,
   chart3d: buildChart3D,
+  composite: buildComposite,
   bars: buildBars,
   bullets: buildBullets,
   code: buildCode,
