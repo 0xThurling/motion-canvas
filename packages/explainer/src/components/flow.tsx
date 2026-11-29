@@ -106,7 +106,10 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     : beat.flow_steps ?? [];
   const positions = new Map(nodes.map(node => [node.id, new Vector2(node.x, node.y)]));
   const nodeRefs = new Map<string, Rect>();
-  const groupRefs = new Map<string, Layout>();
+  const groupRefs = new Map<
+    string,
+    {box: Rect; label: Txt; nodes: string[]; color: string}
+  >();
   const linkRefs: {path: Line; link: FlowLink; label?: Txt}[] = [];
   const extras: ThreadGenerator[] = [];
   const stepLabel = createRef<Txt>();
@@ -136,27 +139,23 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     const maxX = Math.max(...members.map(point => point.x)) + nodeHalfWidth + 26;
     const minY = Math.min(...members.map(point => point.y)) - nodeHalfHeight - 40;
     const maxY = Math.max(...members.map(point => point.y)) + nodeHalfHeight + 26;
-    const box = new Layout({
-      layout: false,
-      x: (minX + maxX) / 2,
-      y: (minY + maxY) / 2,
-      width: maxX - minX,
-      height: maxY - minY,
-      opacity: progressive ? 0 : 1,
-    });
-    addAll(
-      box,
+    const box = (
       <Rect
-        width={maxX - minX}
-        height={maxY - minY}
+        x={(minX + maxX) / 2}
+        y={(minY + maxY) / 2}
+        width={progressive ? 12 : maxX - minX}
+        height={progressive ? 12 : maxY - minY}
         radius={20}
         fill={withAlpha(color, 0.05)}
         stroke={withAlpha(color, 0.28)}
         lineWidth={1.5}
-      />,
+        opacity={progressive ? 0 : 1}
+      />
+    ) as Rect;
+    const label = (
       <Txt
-        x={0}
-        y={-(maxY - minY) / 2 - 18}
+        x={(minX + maxX) / 2}
+        y={progressive ? 0 : minY - 18}
         width={maxX - minX}
         textAlign={'center'}
         text={group.label.toUpperCase()}
@@ -164,10 +163,12 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
         fontFamily={theme.mono}
         fontSize={15}
         letterSpacing={2}
-      />,
-    );
-    groupRefs.set(group.id, box);
+        opacity={progressive ? 0 : 1}
+      />
+    ) as Txt;
+    groupRefs.set(group.id, {box, label, nodes: group.nodes, color});
     root.add(box);
+    root.add(label);
   }
 
   // Links live behind the cards. This is what keeps a large diagram from
@@ -318,7 +319,7 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
   }
 
   addAll(
-    root,
+    chrome,
     <Txt
       ref={stepLabel}
       x={0}
@@ -335,7 +336,7 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
 
   if (beat.caption) {
     addAll(
-      root,
+      chrome,
       <Txt
         x={0}
         y={H / 2 - 70}
@@ -461,28 +462,42 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
       if (!card) return;
       yield* all(card.opacity(1, 0.32, easeOutCubic), card.scale(1, 0.32, easeOutCubic));
     };
-    const revealGroup = function* (id: string): ThreadGenerator {
-      const box = groupRefs.get(id);
-      if (!box) return;
-      yield* box.opacity(1, 0.3, easeOutCubic);
-    };
     const groupFor = (id: string) =>
       groups.filter(group => group.nodes.includes(id)).map(group => group.id);
+    const updateGroup = function* (
+      id: string,
+      visible: Set<string>,
+    ): ThreadGenerator {
+      const ref = groupRefs.get(id);
+      if (!ref) return;
+      const members = ref.nodes
+        .filter(nodeId => visible.has(nodeId))
+        .map(nodeId => positions.get(nodeId))
+        .filter((point): point is Vector2 => Boolean(point));
+      if (members.length === 0) return;
+      const minX = Math.min(...members.map(point => point.x)) - nodeHalfWidth - 26;
+      const maxX = Math.max(...members.map(point => point.x)) + nodeHalfWidth + 26;
+      const minY = Math.min(...members.map(point => point.y)) - nodeHalfHeight - 40;
+      const maxY = Math.max(...members.map(point => point.y)) + nodeHalfHeight + 26;
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const w = maxX - minX;
+      const h = maxY - minY;
+      yield* all(
+        ref.box.position([cx, cy], 0.32, easeOutCubic),
+        ref.box.width(w, 0.32, easeOutCubic),
+        ref.box.height(h, 0.32, easeOutCubic),
+        ref.label.position([cx, minY - 18], 0.32, easeOutCubic),
+        ref.label.width(w, 0.32, easeOutCubic),
+        ref.box.opacity(1, 0.3),
+        ref.label.opacity(1, 0.3),
+      );
+    };
 
     if (!progressive) {
       revealed.clear();
       nodes.forEach(node => revealed.add(node.id));
       links.forEach((_link, linkIndex) => visibleLinks.add(linkIndex));
-    } else {
-      // Reveal groups connected to the very first step, so the stage is named
-      // before its nodes appear.
-      for (const step of valid.slice(0, 1)) {
-        const link = linkRefs[step.link]?.link;
-        if (!link) continue;
-        for (const groupId of [...groupFor(link.source), ...groupFor(link.target)]) {
-          groupRefs.get(groupId)?.opacity(1);
-        }
-      }
     }
 
     yield* runCues(
@@ -498,8 +513,8 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
         return all(
           revealNode(sourceId),
           revealNode(targetId),
-          ...groupFor(sourceId).map(groupId => revealGroup(groupId)),
-          ...groupFor(targetId).map(groupId => revealGroup(groupId)),
+          ...groupFor(sourceId).map(groupId => updateGroup(groupId, willReveal)),
+          ...groupFor(targetId).map(groupId => updateGroup(groupId, willReveal)),
           ...nodes
             .filter(node => willReveal.has(node.id))
             .map(node =>

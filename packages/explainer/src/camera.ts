@@ -125,7 +125,7 @@ export function* runCamera(
   for (const cue of cues) {
     const raw = plan.targets[cueCameraKey(cue)!];
     const target = framedTarget(raw, plan.bounds, viewWidth, viewHeight);
-    const at = Math.max(leadIn, (cue.at ?? sceneStart) - sceneStart - 0.35);
+    const at = Math.max(leadIn, (cue.at ?? sceneStart) - sceneStart - 0.55);
     const wait = at - useTime();
     if (wait > 0) yield* waitFor(wait);
     const unchanged =
@@ -137,10 +137,10 @@ export function* runCamera(
     yield* all(
       rig.position(
         [-target.x * target.zoom, -target.y * target.zoom],
-        0.55,
+        0.45,
         easeInOutCubic,
       ),
-      rig.scale(target.zoom, 0.55, easeInOutCubic),
+      rig.scale(target.zoom, 0.45, easeInOutCubic),
     );
   }
 

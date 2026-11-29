@@ -277,7 +277,7 @@ export function buildMatMul(beat: Beat, index: number, chrome: Layout): BuiltBea
   const equation = createRef<Txt>();
   const stepLabel = createRef<Txt>();
   addAll(
-    root,
+    chrome,
     <Txt
       ref={stepLabel}
       x={0}

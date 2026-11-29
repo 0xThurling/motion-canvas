@@ -197,7 +197,7 @@ export function buildBars(beat: Beat, index: number, chrome: Layout): BuiltBeat 
 
   if (beat.caption) {
     addAll(
-      root,
+      chrome,
       <Txt
         x={0}
         y={H / 2 - 60}

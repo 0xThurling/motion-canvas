@@ -31,6 +31,7 @@ import {
 import {calloutLayer} from './annotations';
 import {applyCameraFraming, runCamera} from './camera';
 import {captionLayer} from './captions';
+import {overlayLayer} from './overlays';
 import {BUILDERS, DEFAULT_BUILDER} from './components';
 import type {Beat, Storyboard} from './types';
 import {
@@ -97,6 +98,7 @@ export function makeBeatScene(board: Storyboard, beat: Beat, index: number) {
     const chrome = new Layout({layout: false, width: W, height: H});
     const built = buildBeat(beat, index, chrome);
     built.extras.push(...captionLayer(chrome, beat));
+    built.extras.push(...overlayLayer(chrome, beat));
     for (const node of built.staggered) {
       node.opacity(1);
       node.scale(1);

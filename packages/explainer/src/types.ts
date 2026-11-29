@@ -99,6 +99,36 @@ export interface Bar {
   color?: string;
 }
 
+export interface Chart3DSeries {
+  label: string;
+  values: number[];
+  color?: string;
+}
+
+export interface Chart3D {
+  heading?: string;
+  subheading?: string;
+  categories: string[];
+  series: Chart3DSeries[];
+  y_label?: string;
+  y_max?: number;
+  unit?: string;
+  yaw?: number;
+  tilt?: number;
+}
+
+export interface Overlay {
+  kind?: 'formula' | 'text' | 'metric' | 'badge';
+  content: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  font_size?: number;
+  accent?: string;
+  at?: number;
+  until?: number;
+}
+
 export interface BlockCell {
   label?: string;
   value?: string;
@@ -205,6 +235,8 @@ export interface Beat {
   focus?: Focus[];
   callouts?: Callout[];
   grid?: BlockGrid;
+  chart3d?: Chart3D;
+  overlays?: Overlay[];
   grid_steps?: BlockStep[];
   words?: WordTiming[];
   groups?: GraphGroup[];

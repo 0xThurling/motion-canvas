@@ -39,7 +39,7 @@ export function buildBlocks(beat: Beat, index: number, chrome: Layout): BuiltBea
   const refs: GridPanelRefs = createGridPanel(root, grid, {accent});
   const stepLabel = createRef<Txt>();
   addAll(
-    root,
+    chrome,
     <Txt
       ref={stepLabel}
       x={0}

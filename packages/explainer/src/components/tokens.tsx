@@ -223,7 +223,7 @@ export function buildTokens(beat: Beat, index: number, chrome: Layout): BuiltBea
 
   if (beat.caption) {
     addAll(
-      root,
+      chrome,
       <Txt
         x={0}
         y={360}
