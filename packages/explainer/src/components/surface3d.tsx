@@ -248,7 +248,7 @@ export function buildSurface3D(
       const start = (beat.start ?? 0) + 0.8;
       const end = (beat.start ?? 0) + Math.max(2.4, (beat.duration ?? 8) - 1.2);
       return (time: number) => {
-        const angle = -0.66 + Math.sin(time * 0.14) * 0.12;
+        const angle = surface.orbit ? -0.66 + Math.sin(time * 0.14) * 0.12 : -0.66;
         camera.position.set(Math.sin(angle) * 9.4, 6.2, Math.cos(angle) * 9.4);
         camera.lookAt(0, 1.1, 0);
         if (pathLine) {

@@ -116,6 +116,7 @@ export interface Chart3D {
   yaw?: number;
   tilt?: number;
   renderer?: 'isometric' | 'webgl';
+  orbit?: boolean;
 }
 
 export interface Overlay {
@@ -147,6 +148,7 @@ export interface Surface3D {
   y_range?: [number, number];
   z: number[][];
   path?: number[][];
+  orbit?: boolean;
 }
 
 export interface CompositePanel {

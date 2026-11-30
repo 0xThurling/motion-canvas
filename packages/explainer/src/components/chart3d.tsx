@@ -513,7 +513,7 @@ function buildWebGLChart(
           0,
         );
         const focusX = (activeColumn - (columns - 1) / 2) * 1.45;
-        const angle = -0.62 + Math.sin(time * 0.18) * 0.14;
+        const angle = chart.orbit ? -0.62 + Math.sin(time * 0.18) * 0.14 : -0.62;
         const radius = 8.6;
         camera.position.set(
           focusX + Math.sin(angle) * radius,
