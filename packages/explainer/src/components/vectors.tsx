@@ -12,10 +12,10 @@ import type {Beat} from '../types';
 import {cuesFor, runCues, scheduleCues} from '../cues';
 import {drawCartesianAxes, makeCartesianFrame} from '../cartesian';
 import {trace} from '../motion-primitives';
+import {measureText} from '../text';
 import {
   H,
   addAll,
-  cueDelay,
   header,
   scenes,
   storyboard,
@@ -29,9 +29,19 @@ interface BindTarget {
   highlight: (active: boolean) => ThreadGenerator;
 }
 
+interface LabelBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 function symbolOf(label: string): string {
   return label.split(/[ =]/)[0] || 'v';
 }
+
+const clamp = (value: number, low: number, high: number) =>
+  Math.max(low, Math.min(high, value));
 
 export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: 1920, height: 1080});
@@ -67,6 +77,61 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
     targets.set(id, {position, highlight});
   };
 
+  // ---- Label allocation ---------------------------------------------------
+  // Labels get a measured pill and a greedy non-overlapping placement so a line
+  // can never cut through the text that explains it.
+  const placed: LabelBox[] = [];
+  const anchors: [number, number][] = [];
+  vectors.forEach(vector => {
+    anchors.push([mapX(vector.from_x ?? 0), mapY(vector.from_y ?? 0)]);
+    anchors.push([mapX(vector.x), mapY(vector.y)]);
+  });
+  const candidates: [number, number][] = [
+    [76, -66],
+    [76, 66],
+    [-76, -66],
+    [-76, 66],
+    [112, 0],
+    [-112, 0],
+    [0, -88],
+    [0, 88],
+  ];
+  // Reserve the vector tips so pills never sit on an arrowhead.
+  anchors.forEach(point =>
+    placed.push({x: point[0], y: point[1], width: 40, height: 40}),
+  );
+  const placeLabel = (
+    text: string,
+    end: [number, number],
+    fontSize: number,
+    avoid: [number, number][],
+  ): LabelBox => {
+    const width = measureText(text, theme.mono, fontSize) + 28;
+    const height = fontSize + 18;
+    let best: [number, number] = [end[0] + 52, end[1] - 52];
+    let bestScore = -Infinity;
+    for (const [ox, oy] of candidates) {
+      const cx = clamp(end[0] + ox, left + width / 2 + 12, right - width / 2 - 12);
+      const cy = clamp(end[1] + oy, top + height / 2 + 8, bottom - height / 2 - 8);
+      let score = Infinity;
+      for (const point of avoid) {
+        score = Math.min(score, Math.hypot(cx - point[0], cy - point[1]));
+      }
+      for (const box of placed) {
+        const overlapX = (width + box.width) / 2 + 10 - Math.abs(cx - box.x);
+        const overlapY = (height + box.height) / 2 + 8 - Math.abs(cy - box.y);
+        if (overlapX > 0 && overlapY > 0) score -= 500;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = [cx, cy];
+      }
+    }
+    const box: LabelBox = {x: best[0], y: best[1], width, height};
+    placed.push(box);
+    return box;
+  };
+
   vectors.forEach((vector, vectorIndex) => {
     const color = vector.color ?? accent;
     const fromX = vector.from_x ?? 0;
@@ -77,11 +142,19 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
     const symbol = vector.id ?? symbolOf(vector.label);
     const line = createRef<Line>();
     const glow = createRef<Line>();
+    const pill = createRef<Rect>();
     const label = createRef<Txt>();
+    const box = placeLabel(
+      vector.label,
+      end,
+      19,
+      anchors.filter(point => point !== end),
+    );
     addAll(
       root,
       <Line
         ref={glow}
+        zIndex={20 - vectorIndex}
         points={[start, end]}
         stroke={withAlpha(color, 0.28)}
         lineWidth={18}
@@ -93,6 +166,7 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
       />,
       <Line
         ref={line}
+        zIndex={20 - vectorIndex}
         points={[start, end]}
         stroke={color}
         lineWidth={5}
@@ -101,16 +175,28 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
         arrowSize={16}
         end={0}
       />,
+      <Rect
+        ref={pill}
+        x={box.x}
+        y={box.y}
+        width={box.width}
+        height={box.height}
+        radius={box.height / 2}
+        fill={withAlpha(theme.background, 0.86)}
+        stroke={withAlpha(color, 0.32)}
+        lineWidth={1}
+        opacity={0}
+      />,
       <Txt
         ref={label}
-        x={end[0] + 22}
-        y={end[1] - 24}
-        width={240}
-        textAlign={'left'}
+        x={box.x}
+        y={box.y}
+        width={box.width}
+        textAlign={'center'}
         text={vector.label}
         fill={color}
         fontFamily={theme.mono}
-        fontSize={20}
+        fontSize={19}
         opacity={0}
       />,
     );
@@ -121,13 +207,15 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
       );
     register(symbol, mid, highlightArrow);
     register(`${symbol}.vector`, mid, highlightArrow);
+    // Draw every line immediately, independent of narration cues. Cues are for
+    // emphasis only; they must never gate whether geometry exists.
+    const drawAt = 0.16 + vectorIndex * 0.12;
     extras.push(
       (function* () {
-        const wait = cueDelay(beat, vectorIndex, 0.25 + vectorIndex * 0.3) - useTime();
+        const wait = drawAt - useTime();
         if (wait > 0) yield* waitFor(wait);
-        yield* trace(value => line().end(value), 0.65);
-        yield* glow().end(1, 0.2);
-        yield* label().opacity(1, 0.25);
+        yield* trace(value => line().end(value), 0.55, 0, 1);
+        yield* all(pill().opacity(1, 0.2), label().opacity(1, 0.2));
       })(),
     );
 
@@ -136,8 +224,18 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
       const cy = [mapX(vector.x), mapY(vector.y)] as [number, number];
       const h = createRef<Line>();
       const v = createRef<Line>();
+      const hPill = createRef<Rect>();
+      const vPill = createRef<Rect>();
       const hl = createRef<Txt>();
       const vl = createRef<Txt>();
+      const hxText = `${symbol}ₓ`;
+      const vyText = `${symbol}ᵧ`;
+      const hxW = measureText(hxText, theme.mono, 16) + 22;
+      const vyW = measureText(vyText, theme.mono, 16) + 22;
+      const hxX = (start[0] + cx[0]) / 2;
+      const hxY = start[1] + 28;
+      const vyX = cx[0] + 40;
+      const vyY = (cx[1] + cy[1]) / 2;
       addAll(
         root,
         <Line
@@ -156,44 +254,66 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
           lineDash={[7, 8]}
           opacity={0}
         />,
+        <Rect
+          ref={hPill}
+          x={hxX}
+          y={hxY}
+          width={hxW}
+          height={24}
+          radius={12}
+          fill={withAlpha(theme.background, 0.82)}
+          opacity={0}
+        />,
         <Txt
           ref={hl}
-          x={(start[0] + cx[0]) / 2}
-          y={start[1] + 26}
-          width={110}
+          x={hxX}
+          y={hxY}
+          width={hxW}
           textAlign={'center'}
-          text={`${symbol}ₓ`}
-          fill={withAlpha(color, 0.9)}
+          text={hxText}
+          fill={withAlpha(color, 0.95)}
           fontFamily={theme.mono}
-          fontSize={17}
+          fontSize={16}
+          opacity={0}
+        />,
+        <Rect
+          ref={vPill}
+          x={vyX}
+          y={vyY}
+          width={vyW}
+          height={24}
+          radius={12}
+          fill={withAlpha(theme.background, 0.82)}
           opacity={0}
         />,
         <Txt
           ref={vl}
-          x={cx[0] + 30}
-          y={(cx[1] + cy[1]) / 2}
-          width={110}
-          textAlign={'left'}
-          text={`${symbol}ᵧ`}
-          fill={withAlpha(color, 0.9)}
+          x={vyX}
+          y={vyY}
+          width={vyW}
+          textAlign={'center'}
+          text={vyText}
+          fill={withAlpha(color, 0.95)}
           fontFamily={theme.mono}
-          fontSize={17}
+          fontSize={16}
           opacity={0}
         />,
       );
       const highlightX = (active: boolean) =>
         all(
-          h().opacity(active ? 1 : 0.55, 0.22, easeOutCubic),
+          h().opacity(active ? 1 : 0.6, 0.22, easeOutCubic),
           h().lineWidth(active ? 5 : 2, 0.22, easeOutCubic),
-          hl().opacity(active ? 1 : 0.7, 0.22, easeOutCubic),
-          hl().fontSize(active ? 20 : 17, 0.22, easeOutCubic),
+          hl().opacity(active ? 1 : 0.72, 0.22, easeOutCubic),
+          hl().fontSize(active ? 19 : 16, 0.22, easeOutCubic),
+          hPill().opacity(active ? 1 : 0.72, 0.22, easeOutCubic),
         );
       const highlightY = (active: boolean) =>
         all(
-          v().opacity(active ? 1 : 0.55, 0.22, easeOutCubic),
+          v().opacity(active ? 1 : 0.6, 0.22, easeOutCubic),
           v().lineWidth(active ? 5 : 2, 0.22, easeOutCubic),
-          vl().opacity(active ? 1 : 0.7, 0.22, easeOutCubic),
-          vl().fontSize(active ? 20 : 17, 0.22, easeOutCubic),
+          vl().opacity(active ? 1 : 0.72, 0.22, easeOutCubic),
+          vl().fontSize(active ? 19 : 16, 0.22, easeOutCubic),
+          vPill().opacity(active ? 1 : 0.72, 0.22, easeOutCubic),
         );
       const hMid: [number, number] = [(start[0] + cx[0]) / 2, start[1]];
       const vMid: [number, number] = [cx[0], (cx[1] + cy[1]) / 2];
@@ -202,13 +322,18 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
       register(`${symbol}.y`, vMid, highlightY);
       register(`${symbol}.component.y`, vMid, highlightY);
       extras.push(
-        all(
-          waitFor(cueDelay(beat, vectorIndex, 0.25 + vectorIndex * 0.3)),
-          h().opacity(0.55, 0.3),
-          v().opacity(0.55, 0.3),
-          hl().opacity(0.7, 0.3),
-          vl().opacity(0.7, 0.3),
-        ),
+        (function* () {
+          const wait = drawAt + 0.45 - useTime();
+          if (wait > 0) yield* waitFor(wait);
+          yield* all(
+            h().opacity(0.6, 0.25),
+            v().opacity(0.6, 0.25),
+            hl().opacity(0.72, 0.25),
+            vl().opacity(0.72, 0.25),
+            hPill().opacity(0.72, 0.25),
+            vPill().opacity(0.72, 0.25),
+          );
+        })(),
       );
     }
   });
@@ -231,13 +356,31 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
       number,
       number,
     ];
+    const thetaX = origin[0] + Math.cos(mid) * (radius + 40);
+    const thetaY = origin[1] - Math.sin(mid) * (radius + 40);
+    const arcLine = createRef<Line>();
+    const thetaLabel = createRef<Txt>();
     addAll(
       root,
-      <Line points={points} stroke={withAlpha(theme.warning, 0.85)} lineWidth={2} />,
+      <Line
+        ref={arcLine}
+        points={points}
+        stroke={withAlpha(theme.warning, 0.85)}
+        lineWidth={2}
+      />,
+      <Rect
+        x={thetaX}
+        y={thetaY}
+        width={44}
+        height={30}
+        radius={15}
+        fill={withAlpha(theme.background, 0.82)}
+      />,
       <Txt
-        x={origin[0] + Math.cos(mid) * (radius + 26)}
-        y={origin[1] - Math.sin(mid) * (radius + 26)}
-        width={60}
+        ref={thetaLabel}
+        x={thetaX}
+        y={thetaY}
+        width={44}
         textAlign={'center'}
         text={'θ'}
         fill={theme.warning}
@@ -245,8 +388,15 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
         fontSize={22}
       />,
     );
-    register('angle', arc, () => waitFor(0.01));
-    register('theta', arc, () => waitFor(0.01));
+    const highlightAngle = (active: boolean) =>
+      all(
+        arcLine().lineWidth(active ? 4 : 2, 0.22, easeOutCubic),
+        arcLine().stroke(withAlpha(theme.warning, active ? 1 : 0.85), 0.22),
+        thetaLabel().fontSize(active ? 27 : 22, 0.22, easeOutCubic),
+        thetaLabel().fill(active ? theme.warning : withAlpha(theme.warning, 0.9), 0.22),
+      );
+    register('angle', arc, highlightAngle);
+    register('theta', arc, highlightAngle);
   }
   if (beat.show_projection && vectors.length >= 2) {
     const base = vectors[0];
@@ -256,28 +406,55 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
       const scale = (base.x * target.x + base.y * target.y) / lengthSq;
       const proj = [base.x * scale, base.y * scale] as [number, number];
       const point: [number, number] = [mapX(proj[0]), mapY(proj[1])];
+      const labelX = point[0] - 96;
+      const labelY = point[1] + 86;
+      const projLine = createRef<Line>();
+      const projDot = createRef<Circle>();
       addAll(
         root,
         <Line
+          ref={projLine}
           points={[[mapX(target.x), mapY(target.y)], point]}
           stroke={withAlpha(theme.accent_alt, 0.75)}
           lineWidth={2}
           lineDash={[7, 8]}
         />,
-        <Rect x={point[0]} y={point[1]} width={11} height={11} radius={5.5} fill={theme.accent_alt} />,
+        <Circle
+          ref={projDot}
+          x={point[0]}
+          y={point[1]}
+          size={11}
+          fill={theme.accent_alt}
+        />,
+        <Rect
+          x={labelX}
+          y={labelY}
+          width={132}
+          height={28}
+          radius={14}
+          fill={withAlpha(theme.background, 0.9)}
+          stroke={withAlpha(theme.accent_alt, 0.3)}
+          lineWidth={1}
+        />,
         <Txt
-          x={point[0] + 20}
-          y={point[1] - 26}
-          width={220}
-          textAlign={'left'}
+          x={labelX}
+          y={labelY}
+          width={132}
+          textAlign={'center'}
           text={'projection'}
           fill={theme.accent_alt}
           fontFamily={theme.mono}
           fontSize={15}
         />,
       );
-      register('projection', point, () => waitFor(0.01));
-      register('dot', point, () => waitFor(0.01));
+      const highlightProjection = (active: boolean) =>
+        all(
+          projLine().lineWidth(active ? 4 : 2, 0.22, easeOutCubic),
+          projLine().stroke(withAlpha(theme.accent_alt, active ? 1 : 0.75), 0.22),
+          projDot().size(active ? 17 : 11, 0.22, easeOutCubic),
+        );
+      register('projection', point, highlightProjection);
+      register('dot', point, highlightProjection);
     }
   }
   if (beat.show_unit && vectors.length >= 1) {
@@ -295,11 +472,19 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
           endArrow
           arrowSize={10}
         />,
+        <Rect
+          x={tip[0] + 54}
+          y={tip[1] - 24}
+          width={112}
+          height={28}
+          radius={14}
+          fill={withAlpha(theme.background, 0.86)}
+        />,
         <Txt
-          x={tip[0] + 14}
-          y={tip[1] - 20}
-          width={150}
-          textAlign={'left'}
+          x={tip[0] + 54}
+          y={tip[1] - 24}
+          width={112}
+          textAlign={'center'}
           text={'v / |v|'}
           fill={theme.warning}
           fontFamily={theme.mono}
@@ -383,9 +568,10 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
         x={0}
         y={0}
         size={0}
+        zIndex={-1}
         stroke={withAlpha(formulaAccent, 0.9)}
-        fill={withAlpha(formulaAccent, 0.12)}
-        lineWidth={2.5}
+        fill={withAlpha(formulaAccent, 0.1)}
+        lineWidth={2}
         opacity={0}
       />,
     );
@@ -423,12 +609,13 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
               activePart = partIndex;
               const target = cue.bind ? targets.get(cue.bind) : undefined;
               if (!target) return paintParts(partIndex);
+              const useHalo = cue.bind !== 'angle' && cue.bind !== 'theta';
               halo().position(target.position);
-              halo().size(16);
+              halo().size(20);
               return all(
                 paintParts(partIndex),
-                halo().opacity(0.85, 0.2, easeOutCubic),
-                halo().size(44, 0.3, easeOutCubic),
+                useHalo ? halo().opacity(0.75, 0.2, easeOutCubic) : waitFor(0.01),
+                useHalo ? halo().size(44, 0.3, easeOutCubic) : waitFor(0.01),
                 target.highlight(true),
               );
             },
