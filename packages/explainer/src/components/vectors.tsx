@@ -590,6 +590,7 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
         lead: 0.12,
       });
       let activePart = 0;
+      let litBind: string | null = null;
       const paintParts = (active: number) =>
         all(
           ...mutedRefs.map((ref, other) =>
@@ -607,20 +608,37 @@ export function buildVectors(beat: Beat, index: number, chrome: Layout): BuiltBe
             ({cue}) => {
               const partIndex = Math.min(parts.length - 1, cue.index ?? 0);
               activePart = partIndex;
-              const target = cue.bind ? targets.get(cue.bind) : undefined;
-              if (!target) return paintParts(partIndex);
-              const useHalo = cue.bind !== 'angle' && cue.bind !== 'theta';
-              halo().position(target.position);
-              halo().size(20);
+              const bind = cue.bind ?? null;
+              const target = bind ? targets.get(bind) : undefined;
+              if (!target) {
+                litBind = null;
+                return paintParts(partIndex);
+              }
+              // Consecutive terms can describe the same object. Keep one
+              // continuous highlight instead of pulsing the same line again.
+              const same = bind === litBind;
+              litBind = bind;
+              const useHalo = bind !== 'angle' && bind !== 'theta';
+              if (!same) {
+                halo().position(target.position);
+                halo().size(20);
+              }
               return all(
                 paintParts(partIndex),
-                useHalo ? halo().opacity(0.75, 0.2, easeOutCubic) : waitFor(0.01),
-                useHalo ? halo().size(44, 0.3, easeOutCubic) : waitFor(0.01),
-                target.highlight(true),
+                same || !useHalo ? waitFor(0.01) : halo().opacity(0.75, 0.2, easeOutCubic),
+                same || !useHalo ? waitFor(0.01) : halo().size(44, 0.3, easeOutCubic),
+                same ? waitFor(0.01) : target.highlight(true),
               );
             },
-            ({cue}) => {
-              const target = cue.bind ? targets.get(cue.bind) : undefined;
+            ({cue}, cueIndex) => {
+              const bind = cue.bind ?? null;
+              const nextBind = scheduled[cueIndex + 1]?.cue.bind ?? null;
+              if (bind && nextBind === bind) {
+                // Hold the highlight while the next term stays on this target.
+                return paintParts(activePart);
+              }
+              litBind = null;
+              const target = bind ? targets.get(bind) : undefined;
               if (!target) return paintParts(activePart);
               return all(
                 halo().opacity(0, 0.25, easeOutCubic),

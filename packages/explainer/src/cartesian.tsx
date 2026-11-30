@@ -1,6 +1,6 @@
 /** Shared Cartesian frame for 2D charts and vector diagrams. */
 
-import {Line, Txt} from '@motion-canvas/2d';
+import {Line, Rect, Txt} from '@motion-canvas/2d';
 import type {Node} from '@motion-canvas/2d';
 import {addAll, theme, withAlpha} from './shared';
 
@@ -56,6 +56,13 @@ export function makeCartesianFrame(options: CartesianOptions): CartesianFrame {
   };
 }
 
+/**
+ * Draw a Cartesian frame with tick labels *outside* the plot area.
+ *
+ * Labels never sit inside the data region, so a vector, curve, or bar can never
+ * cross the numbers that explain the axes. The origin label is omitted because
+ * the two axes already meet there and every vector starts there.
+ */
 export function drawCartesianAxes(
   parent: Node,
   frame: CartesianFrame,
@@ -63,32 +70,113 @@ export function drawCartesianAxes(
 ): void {
   const grid = withAlpha(theme.muted, 0.12);
   const axes = withAlpha(theme.foreground, 0.5);
+  const labelFill = withAlpha(theme.background, 0.9);
+  const tickWidth = 58;
+  const tickHeight = 20;
+
   for (const value of frame.xTicks) {
     const x = frame.mapX(value);
     addAll(
       parent,
       <Line points={[[x, frame.top], [x, frame.bottom]]} stroke={grid} lineWidth={1} />,
-      value !== 0
-        ? <Txt x={x} y={frame.axisY + 26} width={80} textAlign={'center'} text={String(value)} fill={theme.muted} fontFamily={theme.mono} fontSize={14} />
-        : undefined,
     );
+    if (value !== 0) {
+      addAll(
+        parent,
+        <Rect
+          x={x}
+          y={frame.bottom + 24}
+          width={tickWidth}
+          height={tickHeight}
+          radius={6}
+          fill={labelFill}
+          zIndex={49}
+        />,
+        <Txt
+          x={x}
+          y={frame.bottom + 24}
+          width={tickWidth}
+          textAlign={'center'}
+          text={String(value)}
+          fill={theme.muted}
+          fontFamily={theme.mono}
+          fontSize={14}
+          zIndex={50}
+        />,
+      );
+    }
   }
   for (const value of frame.yTicks) {
     const y = frame.mapY(value);
     addAll(
       parent,
       <Line points={[[frame.left, y], [frame.right, y]]} stroke={grid} lineWidth={1} />,
-      value !== 0
-        ? <Txt x={frame.axisX - 26} y={y} width={64} textAlign={'right'} text={String(value)} fill={theme.muted} fontFamily={theme.mono} fontSize={14} />
-        : undefined,
     );
+    if (value !== 0) {
+      addAll(
+        parent,
+        <Rect
+          x={frame.left - 32}
+          y={y}
+          width={tickWidth}
+          height={tickHeight}
+          radius={6}
+          fill={labelFill}
+          zIndex={49}
+        />,
+        <Txt
+          x={frame.left - 32}
+          y={y}
+          width={tickWidth}
+          textAlign={'center'}
+          text={String(value)}
+          fill={theme.muted}
+          fontFamily={theme.mono}
+          fontSize={14}
+          zIndex={50}
+        />,
+      );
+    }
   }
   addAll(
     parent,
-    <Line points={[[frame.left, frame.axisY], [frame.right, frame.axisY]]} stroke={axes} lineWidth={2} endArrow arrowSize={10} />,
-    <Line points={[[frame.axisX, frame.bottom], [frame.axisX, frame.top]]} stroke={axes} lineWidth={2} endArrow arrowSize={10} />,
-    <Txt x={frame.right} y={frame.axisY + 50} width={80} textAlign={'center'} text={labels.x ?? 'x'} fill={theme.muted} fontFamily={theme.font} fontSize={20} />,
-    <Txt x={frame.axisX + 38} y={frame.top + 8} width={80} textAlign={'left'} text={labels.y ?? 'y'} fill={theme.muted} fontFamily={theme.font} fontSize={20} />,
-    <Txt x={frame.axisX - 18} y={frame.axisY + 22} width={40} textAlign={'right'} text={'0'} fill={theme.muted} fontFamily={theme.mono} fontSize={14} />,
+    <Line
+      points={[[frame.left, frame.axisY], [frame.right, frame.axisY]]}
+      stroke={axes}
+      lineWidth={2}
+      endArrow
+      arrowSize={10}
+      zIndex={3}
+    />,
+    <Line
+      points={[[frame.axisX, frame.bottom], [frame.axisX, frame.top]]}
+      stroke={axes}
+      lineWidth={2}
+      endArrow
+      arrowSize={10}
+      zIndex={3}
+    />,
+    <Txt
+      x={frame.right}
+      y={frame.bottom + 52}
+      width={80}
+      textAlign={'center'}
+      text={labels.x ?? 'x'}
+      fill={theme.muted}
+      fontFamily={theme.font}
+      fontSize={20}
+      zIndex={50}
+    />,
+    <Txt
+      x={frame.axisX + 30}
+      y={frame.top - 26}
+      width={80}
+      textAlign={'left'}
+      text={labels.y ?? 'y'}
+      fill={theme.muted}
+      fontFamily={theme.font}
+      fontSize={20}
+      zIndex={50}
+    />,
   );
 }
