@@ -215,6 +215,7 @@ export function buildSurface3D(
 
       let pathLine: THREE.Line | null = null;
       let pathPoints = 0;
+      const markers: THREE.Mesh[] = [];
       if (surface.path && surface.path.length > 1) {
         const pathVectors = surface.path.map(
           point =>
@@ -244,6 +245,8 @@ export function buildSurface3D(
             height(point[2]) + 0.06,
             worldZ(point[1]),
           );
+          markers.push(marker);
+          marker.visible = false;
           scene.add(marker);
         }
       }
@@ -292,6 +295,12 @@ export function buildSurface3D(
             0,
             Math.max(2, Math.floor(pathPoints * progress)),
           );
+          markers.forEach((marker, index) => {
+            const threshold = index / Math.max(1, markers.length - 1);
+            marker.visible = progress >= threshold - 0.01;
+            const emphasis = index === markers.length - 1 ? 1.25 : 1;
+            marker.scale.setScalar(emphasis);
+          });
         }
       };
     },
