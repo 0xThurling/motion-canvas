@@ -105,6 +105,10 @@ export interface ViewStep {
   until?: number;
   zoom?: number;
   orbit?: boolean;
+  theta?: number;
+  phi?: number;
+  gamma?: number;
+  fov?: number;
 }
 
 export interface Chart3DSeries {
@@ -242,6 +246,10 @@ export interface Cue {
   target?: string;
   zoom?: number;
   orbit?: boolean;
+  theta?: number;
+  phi?: number;
+  gamma?: number;
+  fov?: number;
   at?: number;
   until?: number;
 }

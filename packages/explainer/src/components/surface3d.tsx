@@ -259,7 +259,9 @@ export function buildSurface3D(
           null,
         );
         const orbit = activeView?.orbit ?? surface.orbit;
-        const angle = orbit ? -0.66 + Math.sin(time * 0.14) * 0.12 : -0.66;
+        const baseTheta = activeView?.theta ?? -0.66;
+        const theta = orbit ? baseTheta + Math.sin(time * 0.14) * 0.12 : baseTheta;
+        const phi = Math.max(0.12, Math.min(1.45, activeView?.phi ?? 0.6));
         const zoom = Math.max(0.6, Math.min(2.4, activeView?.zoom ?? 1));
         const radius = 9.4 / zoom;
         const target = activeView?.target ?? 'overview';
@@ -271,11 +273,17 @@ export function buildSurface3D(
           lookZ = worldZ(last[1]);
         }
         camera.position.set(
-          lookX + Math.sin(angle) * radius,
-          6.2,
-          lookZ + Math.cos(angle) * radius,
+          lookX + Math.sin(phi) * Math.sin(theta) * radius,
+          Math.cos(phi) * radius,
+          lookZ + Math.sin(phi) * Math.cos(theta) * radius,
         );
+        camera.up.set(0, 1, 0);
         camera.lookAt(lookX, 1.1, lookZ);
+        if (activeView?.gamma) camera.rotateZ(activeView.gamma);
+        if (activeView?.fov) {
+          camera.fov = activeView.fov;
+          camera.updateProjectionMatrix();
+        }
         if (pathLine) {
           const progress = ease(
             Math.max(0, Math.min(1, (time - start) / Math.max(1, end - start))),
