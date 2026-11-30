@@ -31,6 +31,7 @@ import {
 import {calloutLayer} from './annotations';
 import {applyCameraFraming, runCamera} from './camera';
 import {captionLayer} from './captions';
+import {setMotionBudget} from './motion';
 import {overlayLayer} from './overlays';
 import {BUILDERS, DEFAULT_BUILDER} from './components';
 import type {Beat, Storyboard} from './types';
@@ -95,6 +96,7 @@ export function makeBeatScene(board: Storyboard, beat: Beat, index: number) {
       />,
     );
 
+    setMotionBudget(beat.max_moving ?? 6);
     const chrome = new Layout({layout: false, width: W, height: H});
     const built = buildBeat(beat, index, chrome);
     built.extras.push(...captionLayer(chrome, beat));

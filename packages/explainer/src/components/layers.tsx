@@ -66,6 +66,7 @@ import {
   caption,
   clampedDuration,
   codeFontSize,
+  cueDelay,
   fitBody,
   fitTitle,
   focusFlow,
@@ -85,6 +86,7 @@ import {
   withAlpha,
   type BuiltBeat,
 } from '../shared';
+import {recordCueMotion} from '../motion';
 
 export function buildLayers(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
@@ -164,7 +166,7 @@ export function buildLayers(beat: Beat, index: number, chrome: Layout): BuiltBea
           end={0}
         />,
       );
-      arrows.push(chain(waitFor(0.1), line().end(1, 0.25, easeOutCubic)));
+      arrows.push(chain(waitFor(cueDelay(beat, i, 0.1)), line().end(1, 0.25, easeOutCubic)));
     }
   });
 
@@ -187,5 +189,6 @@ export function buildLayers(beat: Beat, index: number, chrome: Layout): BuiltBea
   }
 
   arrows.push(focusFlow(beat, blocks, true));
+  recordCueMotion(Math.min(blocks.length, 6));
   return {root, staggered: blocks, extras: arrows};
 }

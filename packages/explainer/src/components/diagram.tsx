@@ -66,6 +66,7 @@ import {
   caption,
   clampedDuration,
   codeFontSize,
+  cueDelay,
   fitBody,
   fitTitle,
   focusFlow,
@@ -85,6 +86,7 @@ import {
   withAlpha,
   type BuiltBeat,
 } from '../shared';
+import {recordCueMotion} from '../motion';
 
 export function buildDiagram(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
@@ -160,11 +162,12 @@ export function buildDiagram(beat: Beat, index: number, chrome: Layout): BuiltBe
           end={0}
         />,
       );
-      arrows.push(chain(waitFor(0.15), line().end(1, 0.35, easeOutCubic)));
+      arrows.push(chain(waitFor(cueDelay(beat, i, 0.15)), line().end(1, 0.35, easeOutCubic)));
     }
   });
 
   arrows.push(focusFlow(beat, nodes, true));
+  recordCueMotion(Math.min(nodes.length, 6));
   return {
     root,
     staggered: nodes,

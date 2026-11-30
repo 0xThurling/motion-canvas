@@ -86,6 +86,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
+import {recordCueMotion} from '../motion';
 
 export function buildMatMul(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});

@@ -18,6 +18,7 @@ import {
 } from '@motion-canvas/core';
 
 import {addAll, theme, withAlpha} from './shared';
+import {fitFontSize} from './text';
 
 export type CellState = 'normal' | 'positive' | 'negative' | 'muted';
 
@@ -278,7 +279,7 @@ export function createGridPanel(
         text={grid.heading}
         fill={theme.foreground}
         fontFamily={theme.font}
-        fontSize={30}
+        fontSize={fitFontSize(grid.heading, theme.font, panelWidth - 68, 30, 20, 700)}
         fontWeight={700}
         offset={[-1, -0.5]}
       />

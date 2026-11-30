@@ -66,6 +66,7 @@ import {
   caption,
   clampedDuration,
   codeFontSize,
+  cueDelay,
   fitBody,
   fitTitle,
   focusFlow,
@@ -86,6 +87,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor} from '../cues';
+import {recordCueMotion} from '../motion';
 
 export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
@@ -243,7 +245,7 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     });
     curveAnimations.push(
       chain(
-        waitFor(0.2 + seriesIndex * 0.2),
+        waitFor(cueDelay(beat, seriesIndex, 0.2 + seriesIndex * 0.2)),
         all(
           glow().end(1, 1.0, easeOutCubic),
           line().end(1, 1.0, easeOutCubic),
@@ -334,5 +336,6 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     );
   }
 
+  recordCueMotion(Math.min(series.length + (beat.annotations?.length ?? 0), 6));
   return {root, staggered: dots, extras: curveAnimations};
 }

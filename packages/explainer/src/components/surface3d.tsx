@@ -78,6 +78,10 @@ export function buildSurface3D(
     );
   }
 
+  const sceneStart = beat.start ?? 0;
+  const viewCues = (beat.cues ?? []).filter(
+    cue => cue.type === 'view' && cue.at != null,
+  );
   const xRange = surface.x_range ?? [-2, 2];
   const yRange = surface.y_range ?? [-2, 2];
   const rows = surface.z.length;
@@ -248,9 +252,30 @@ export function buildSurface3D(
       const start = (beat.start ?? 0) + 0.8;
       const end = (beat.start ?? 0) + Math.max(2.4, (beat.duration ?? 8) - 1.2);
       return (time: number) => {
-        const angle = surface.orbit ? -0.66 + Math.sin(time * 0.14) * 0.12 : -0.66;
-        camera.position.set(Math.sin(angle) * 9.4, 6.2, Math.cos(angle) * 9.4);
-        camera.lookAt(0, 1.1, 0);
+        const local = time - sceneStart;
+        const activeView = viewCues.reduce<(typeof viewCues)[number] | null>(
+          (current, cue) =>
+            cue.at != null && cue.at - sceneStart <= local ? cue : current,
+          null,
+        );
+        const orbit = activeView?.orbit ?? surface.orbit;
+        const angle = orbit ? -0.66 + Math.sin(time * 0.14) * 0.12 : -0.66;
+        const zoom = Math.max(0.6, Math.min(2.4, activeView?.zoom ?? 1));
+        const radius = 9.4 / zoom;
+        const target = activeView?.target ?? 'overview';
+        let lookX = 0;
+        let lookZ = 0;
+        if (target === 'minimum' && surface.path?.length) {
+          const last = surface.path[surface.path.length - 1];
+          lookX = worldX(last[0]);
+          lookZ = worldZ(last[1]);
+        }
+        camera.position.set(
+          lookX + Math.sin(angle) * radius,
+          6.2,
+          lookZ + Math.cos(angle) * radius,
+        );
+        camera.lookAt(lookX, 1.1, lookZ);
         if (pathLine) {
           const progress = ease(
             Math.max(0, Math.min(1, (time - start) / Math.max(1, end - start))),

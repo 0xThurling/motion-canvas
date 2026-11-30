@@ -66,6 +66,7 @@ import {
   caption,
   clampedDuration,
   codeFontSize,
+  cueDelay,
   fitBody,
   fitTitle,
   focusFlow,
@@ -86,6 +87,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
+import {recordCueMotion} from '../motion';
 
 export function buildTokens(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
@@ -166,7 +168,7 @@ export function buildTokens(beat: Beat, index: number, chrome: Layout): BuiltBea
     }
     arcs.push(
       chain(
-        waitFor(0.2),
+        waitFor(cueDelay(beat, link.target, 0.2)),
         all(line().end(1, 0.55, easeOutCubic), line().opacity(0.3 + weight * 0.65, 0.4)),
       ),
     );
@@ -286,5 +288,6 @@ export function buildTokens(beat: Beat, index: number, chrome: Layout): BuiltBea
     );
   };
   arcs.push(tokenFocus());
+  recordCueMotion(Math.min((beat.links?.length ?? 0) + 1, 6));
   return {root, staggered: pills, extras: arcs};
 }

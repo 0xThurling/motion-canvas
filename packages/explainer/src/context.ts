@@ -8,6 +8,7 @@
 
 import {defaultTheme, type Theme} from './theme';
 import type {Beat, Storyboard} from './types';
+import {setMotionBudget} from './motion';
 
 export let storyboard: Storyboard = {topic: '', scenes: []};
 export let theme: Theme = defaultTheme;
@@ -23,4 +24,5 @@ export function configureRuntime(board: Storyboard): void {
   totalDuration =
     board.total_duration ??
     scenes.reduce((sum, beat) => sum + clampedDuration(beat), 0);
+  setMotionBudget(6);
 }

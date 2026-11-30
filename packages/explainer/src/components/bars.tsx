@@ -66,6 +66,7 @@ import {
   caption,
   clampedDuration,
   codeFontSize,
+  cueDelay,
   fitBody,
   fitTitle,
   focusFlow,
@@ -85,6 +86,7 @@ import {
   withAlpha,
   type BuiltBeat,
 } from '../shared';
+import {recordCueMotion} from '../motion';
 
 export function buildBars(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
@@ -179,7 +181,7 @@ export function buildBars(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     if (detail) detail().opacity(0);
     animations.push(
       chain(
-        waitFor(0.15 + i * 0.12),
+        waitFor(cueDelay(beat, i, 0.15 + i * 0.12)),
         all(
           bar().height(height, 0.8, easeOutCubic),
           chain(
@@ -212,5 +214,6 @@ export function buildBars(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     );
   }
 
+  recordCueMotion(Math.min(bars.length, 5));
   return {root, staggered: [], extras: animations};
 }

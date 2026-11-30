@@ -26,6 +26,7 @@ import type {
   Storyboard,
 } from './types';
 import {cuesFor, runCues, scheduleCues} from './cues';
+import {fitFontSize} from './text';
 import {
   clampedDuration,
   configureRuntime,
@@ -78,12 +79,7 @@ function pad(value: number): string {
 }
 
 function fitTitle(text: string, base = 88): number {
-  const length = text.length;
-  if (length > 88) return 50;
-  if (length > 68) return 58;
-  if (length > 50) return 68;
-  if (length > 34) return 78;
-  return base;
+  return fitFontSize(text, theme.font, CONTENT_WIDTH, base, 44, 700);
 }
 
 function withAlpha(hex: string, alpha: number): string {
@@ -129,10 +125,7 @@ function formatTick(value: number): string {
 }
 
 function fitBody(text: string, base = 38): number {
-  if (text.length > 110) return 26;
-  if (text.length > 80) return 30;
-  if (text.length > 55) return 34;
-  return base;
+  return fitFontSize(text, theme.font, CONTENT_WIDTH - 160, base, 22);
 }
 
 function codeFontSize(lines: string[]): number {
@@ -289,6 +282,15 @@ function caption(root: Layout, beat: Beat): void {
   );
 }
 
+function cueDelay(beat: Beat, index: number, fallback = 0.12): number {
+  const cue = cuesFor(beat, 'focus')[index];
+  if (!cue || cue.at == null) return fallback;
+  return Math.max(
+    0.05,
+    cue.at - (beat.start ?? 0) - (storyboard.transition_duration ?? 0.45) - 0.08,
+  );
+}
+
 function formatNumber(value: number): string {
   if (Number.isInteger(value)) return value.toFixed(0);
   return value.toFixed(1);
@@ -306,6 +308,7 @@ export {
   clampedDuration,
   codeFontSize,
   configureRuntime,
+  cueDelay,
   fitBody,
   fitTitle,
   focusFlow,

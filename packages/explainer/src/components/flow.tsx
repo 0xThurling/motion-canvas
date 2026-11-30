@@ -86,6 +86,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
+import {routeLink} from '../flow-routing';
 import {recordCueMotion} from '../motion';
 
 export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat {
@@ -221,55 +222,6 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     root.add(card as Rect);
   }
 
-  const routeLink = (
-    source: Vector2,
-    target: Vector2,
-    link: FlowLink,
-    lane = 0,
-  ) => {
-    const sx = source.x;
-    const sy = source.y;
-    const tx = target.x;
-    const ty = target.y;
-    const sameColumn = Math.abs(tx - sx) < 70;
-    const sameRow = Math.abs(ty - sy) < 40;
-    const points: [number, number][] = [];
-
-    if (sameColumn) {
-      const direction = ty >= sy ? 1 : -1;
-      let clearance = nodeHalfHeight + 2;
-      const blocking = nodes.some(node => {
-        if (Math.abs(node.x - sx) > 20) return false;
-        const between =
-          direction > 0 ? node.y > sy + 20 && node.y < ty - 20 : node.y < sy - 20 && node.y > ty + 20;
-        return between;
-      });
-      if (blocking) {
-        const side = sx >= 0 ? 1 : -1;
-        const channel = sx + side * (nodeHalfWidth + 46) + lane * 14;
-        points.push(
-          [sx, sy],
-          [channel, sy],
-          [channel, ty],
-          [tx, ty],
-        );
-      } else {
-        points.push([sx, sy + direction * clearance], [tx, ty - direction * clearance]);
-      }
-    } else if (sameRow) {
-      const direction = tx >= sx ? 1 : -1;
-      points.push([sx + direction * (nodeHalfWidth + 2), sy], [tx - direction * (nodeHalfWidth + 2), ty]);
-    } else {
-      const direction = tx >= sx ? 1 : -1;
-      const startX = sx + direction * (nodeHalfWidth + 2);
-      const endX = tx - direction * (nodeHalfWidth + 2);
-      const midX = (startX + endX) / 2 + lane * 14;
-      points.push([startX, sy], [midX, sy], [midX, ty], [endX, ty]);
-    }
-
-    return points;
-  };
-
   const laneUse = new Map<string, number>();
   for (const [linkIndex, link] of links.entries()) {
     const source = positions.get(link.source);
@@ -280,7 +232,15 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     const laneIndex = laneUse.get(channelKey) ?? 0;
     laneUse.set(channelKey, laneIndex + 1);
     const lane = (laneIndex % 3) - 1;
-    const points = routeLink(source, target, link, lane);
+    const points = routeLink(
+      source,
+      target,
+      link,
+      nodes,
+      nodeHalfWidth,
+      nodeHalfHeight,
+      lane,
+    );
     const color = link.color ?? theme.accent_alt;
     const path = (
       <Line

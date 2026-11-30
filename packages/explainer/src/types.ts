@@ -99,6 +99,14 @@ export interface Bar {
   color?: string;
 }
 
+export interface ViewStep {
+  target: string;
+  at?: number;
+  until?: number;
+  zoom?: number;
+  orbit?: boolean;
+}
+
 export interface Chart3DSeries {
   label: string;
   values: number[];
@@ -117,6 +125,7 @@ export interface Chart3D {
   tilt?: number;
   renderer?: 'isometric' | 'webgl';
   orbit?: boolean;
+  view_steps?: ViewStep[];
 }
 
 export interface Overlay {
@@ -149,6 +158,7 @@ export interface Surface3D {
   z: number[][];
   path?: number[][];
   orbit?: boolean;
+  view_steps?: ViewStep[];
 }
 
 export interface CompositePanel {
@@ -229,12 +239,16 @@ export interface Cue {
   row?: number;
   col?: number;
   label?: string;
+  target?: string;
+  zoom?: number;
+  orbit?: boolean;
   at?: number;
   until?: number;
 }
 
 export interface Beat {
   id?: string;
+  max_moving?: number;
   kind: string;
   title?: string;
   subtitle?: string;
