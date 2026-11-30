@@ -90,6 +90,28 @@ export function scheduleCues<T extends CueLike>(
  * `apply` animates the cue into focus; `restore` returns the scene to its
  * neutral state. Both run in scene time, after the transition has finished.
  */
+export interface CueFire {
+  type: string;
+  label?: string;
+  at: number;
+  start: number;
+  latency: number;
+}
+
+function recordCueFire(step: CueStep<CueLike>): void {
+  const globals = globalThis as any;
+  const log: CueFire[] = (globals.__cueLog ??= []);
+  const cue = step.cue as any;
+  log.push({
+    type: String(cue.type ?? 'cue'),
+    label: cue.label,
+    at: step.at,
+    start: useTime(),
+    latency: useTime() - step.at,
+  });
+  if (log.length > 200) log.shift();
+}
+
 export function* runCues<T extends CueLike>(
   steps: CueStep<T>[],
   apply: (step: CueStep<T>, index: number) => ThreadGenerator,
@@ -99,6 +121,7 @@ export function* runCues<T extends CueLike>(
     const step = steps[index];
     const wait = step.at - useTime();
     if (wait > 0) yield* waitFor(wait);
+    recordCueFire(step);
     yield* apply(step, index);
     const hold = step.until - useTime();
     if (hold > 0) yield* waitFor(hold);

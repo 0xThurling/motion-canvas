@@ -325,6 +325,14 @@ export function buildSurface3D(
       const ease = (value: number) => 1 - Math.pow(1 - value, 3);
       const start = (beat.start ?? 0) + 0.8;
       const end = (beat.start ?? 0) + Math.max(2.4, (beat.duration ?? 8) - 1.2);
+      let smoothTheta = -0.66;
+      let smoothPhi = 0.6;
+      let smoothRadius = 9.4;
+      let smoothLookX = 0;
+      let smoothLookZ = 0;
+      let smoothGamma = 0;
+      let smoothFov = 42;
+      let lastLocal = 0;
       return (time: number) => {
         const local = time - sceneStart;
         const activeView = viewCues.reduce<(typeof viewCues)[number] | null>(
@@ -332,32 +340,43 @@ export function buildSurface3D(
             cue.at != null && cue.at - sceneStart <= local ? cue : current,
           null,
         );
-        const orbit = activeView?.orbit ?? surface.orbit;
-        const baseTheta = activeView?.theta ?? -0.66;
-        const theta = orbit ? baseTheta + Math.sin(time * 0.14) * 0.12 : baseTheta;
-        const phi = Math.max(0.12, Math.min(1.45, activeView?.phi ?? 0.6));
-        const zoom = Math.max(0.6, Math.min(2.4, activeView?.zoom ?? 1));
-        const radius = 9.4 / zoom;
+        const targetTheta = activeView?.theta ?? -0.66;
+        const targetPhi = Math.max(0.12, Math.min(1.45, activeView?.phi ?? 0.6));
+        const targetRadius = 9.4 / Math.max(0.6, Math.min(2.4, activeView?.zoom ?? 1));
         const target = activeView?.target ?? 'overview';
-        let lookX = 0;
-        let lookZ = 0;
+        let targetLookX = 0;
+        let targetLookZ = 0;
         if (target === 'minimum' && surface.path?.length) {
           const last = surface.path[surface.path.length - 1];
-          lookX = worldX(last[0]);
-          lookZ = worldZ(last[1]);
+          targetLookX = worldX(last[0]);
+          targetLookZ = worldZ(last[1]);
         }
+        const targetGamma = activeView?.gamma ?? 0;
+        const targetFov = activeView?.fov ?? 42;
+        const dt = Math.max(0.001, local - lastLocal);
+        lastLocal = local;
+        const blend = 1 - Math.exp(-7 * dt);
+        smoothTheta += (targetTheta - smoothTheta) * blend;
+        smoothPhi += (targetPhi - smoothPhi) * blend;
+        smoothRadius += (targetRadius - smoothRadius) * blend;
+        smoothLookX += (targetLookX - smoothLookX) * blend;
+        smoothLookZ += (targetLookZ - smoothLookZ) * blend;
+        smoothGamma += (targetGamma - smoothGamma) * blend;
+        smoothFov += (targetFov - smoothFov) * blend;
+        const orbit = activeView?.orbit ?? surface.orbit;
+        const theta = orbit
+          ? smoothTheta + Math.sin(time * 0.14) * 0.12
+          : smoothTheta;
         camera.position.set(
-          lookX + Math.sin(phi) * Math.sin(theta) * radius,
-          Math.cos(phi) * radius,
-          lookZ + Math.sin(phi) * Math.cos(theta) * radius,
+          smoothLookX + Math.sin(smoothPhi) * Math.sin(theta) * smoothRadius,
+          Math.cos(smoothPhi) * smoothRadius,
+          smoothLookZ + Math.sin(smoothPhi) * Math.cos(theta) * smoothRadius,
         );
         camera.up.set(0, 1, 0);
-        camera.lookAt(lookX, 1.1, lookZ);
-        if (activeView?.gamma) camera.rotateZ(activeView.gamma);
-        if (activeView?.fov) {
-          camera.fov = activeView.fov;
-          camera.updateProjectionMatrix();
-        }
+        camera.lookAt(smoothLookX, 1.1, smoothLookZ);
+        if (smoothGamma) camera.rotateZ(smoothGamma);
+        camera.fov = smoothFov;
+        camera.updateProjectionMatrix();
         if (pathLine) {
           const progress = ease(
             Math.max(0, Math.min(1, (time - start) / Math.max(1, end - start))),

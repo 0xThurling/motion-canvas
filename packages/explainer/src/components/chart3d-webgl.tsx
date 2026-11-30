@@ -167,6 +167,13 @@ export function buildWebGLChart(
       });
 
       const ease = (value: number) => 1 - Math.pow(1 - value, 3);
+      let smoothTheta = -0.62;
+      let smoothPhi = 0.79;
+      let smoothRadius = 8.6;
+      let smoothFocus = 0;
+      let smoothGamma = 0;
+      let smoothFov = 42;
+      let lastLocal = 0;
       return (time: number) => {
         for (const bar of bars) {
           const local = time - sceneStart;
@@ -199,16 +206,36 @@ export function buildWebGLChart(
                     : current,
                 0,
               );
-        const focusX = (activeColumn - (columns - 1) / 2) * 1.45;
+        const targetFocus = (activeColumn - (columns - 1) / 2) * 1.45;
+        const targetTheta = activeView?.theta ?? -0.62;
+        const targetPhi = Math.max(0.12, Math.min(1.45, activeView?.phi ?? 0.79));
+        const targetRadius =
+          8.6 / Math.max(0.6, Math.min(2.5, activeView?.zoom ?? 1));
+        const targetGamma = activeView?.gamma ?? 0;
+        const targetFov = activeView?.fov ?? 42;
+        const dt = Math.max(0.001, local - lastLocal);
+        lastLocal = local;
+        const blend = 1 - Math.exp(-7 * dt);
+        smoothTheta += (targetTheta - smoothTheta) * blend;
+        smoothPhi += (targetPhi - smoothPhi) * blend;
+        smoothRadius += (targetRadius - smoothRadius) * blend;
+        smoothFocus += (targetFocus - smoothFocus) * blend;
+        smoothGamma += (targetGamma - smoothGamma) * blend;
+        smoothFov += (targetFov - smoothFov) * blend;
         const orbit = activeView?.orbit ?? chart.orbit;
-        const angle = orbit ? -0.62 + Math.sin(time * 0.18) * 0.14 : -0.62;
-        const radius = 8.6 / Math.max(0.6, Math.min(2.5, activeView?.zoom ?? 1));
+        const theta = orbit
+          ? smoothTheta + Math.sin(time * 0.18) * 0.14
+          : smoothTheta;
         camera.position.set(
-          focusX + Math.sin(angle) * radius,
-          6.0,
-          Math.cos(angle) * radius,
+          smoothFocus + Math.sin(smoothPhi) * Math.sin(theta) * smoothRadius,
+          Math.cos(smoothPhi) * smoothRadius,
+          Math.sin(smoothPhi) * Math.cos(theta) * smoothRadius,
         );
-        camera.lookAt(focusX, 1.5, 0);
+        camera.up.set(0, 1, 0);
+        camera.lookAt(smoothFocus, 1.5, 0);
+        if (smoothGamma) camera.rotateZ(smoothGamma);
+        camera.fov = smoothFov;
+        camera.updateProjectionMatrix();
       };
     },
   });

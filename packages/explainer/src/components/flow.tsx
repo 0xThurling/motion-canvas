@@ -507,13 +507,13 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
           linkData.label?.opacity(1, 0.2) ?? waitFor(0),
           // Let the cards finish revealing before the connection starts.
           chain(
-            waitFor(0.22),
+            waitFor(0.1),
             all(
-              trace(value => linkData.path.end(value), 0.9),
+              trace(value => linkData.path.end(value), 0.55),
               chain(
-                waitFor(0.7),
-                nodeRefs.get(targetId)?.scale(1.04, 0.3, easeOutCubic) ?? waitFor(0),
-                nodeRefs.get(targetId)?.scale(1, 0.45, easeOutCubic) ?? waitFor(0),
+                waitFor(0.35),
+                nodeRefs.get(targetId)?.scale(1.04, 0.25, easeOutCubic) ?? waitFor(0),
+                nodeRefs.get(targetId)?.scale(1, 0.3, easeOutCubic) ?? waitFor(0),
               ),
             ),
           ),
