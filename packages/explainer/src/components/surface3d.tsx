@@ -40,7 +40,10 @@ export function buildSurface3D(
   const root = new Layout({layout: false, width: 1920, height: 1080});
   header(chrome, beat, index, scenes.length);
   const surface = beat.surface3d;
-  if (!surface || surface.z.length < 4) {
+  if (
+    !surface ||
+    ((surface.shape ?? 'grid') === 'grid' && surface.z.length < 4)
+  ) {
     return {root, staggered: [], extras: []};
   }
 
@@ -84,10 +87,11 @@ export function buildSurface3D(
   );
   const xRange = surface.x_range ?? [-2, 2];
   const yRange = surface.y_range ?? [-2, 2];
-  const rows = surface.z.length;
-  const cols = surface.z[0].length;
-  const minZ = Math.min(...surface.z.flat());
-  const maxZ = Math.max(...surface.z.flat());
+  const shaped = (surface.shape ?? 'grid') !== 'grid';
+  const rows = shaped ? (surface.resolution?.[1] ?? 41) : surface.z.length;
+  const cols = shaped ? (surface.resolution?.[0] ?? 41) : surface.z[0]?.length ?? 0;
+  const minZ = surface.z.length ? Math.min(...surface.z.flat()) : 0;
+  const maxZ = surface.z.length ? Math.max(...surface.z.flat()) : 1;
   const spanZ = Math.max(1e-6, maxZ - minZ);
   const height = (value: number) => ((value - minZ) / spanZ) * 2.6;
   const worldX = (value: number) =>
@@ -116,23 +120,88 @@ export function buildSurface3D(
       const cold = new THREE.Color('#6E9BFF');
       const mid = new THREE.Color('#44D7C4');
       const warm = new THREE.Color('#F5C451');
+
+      const shape = surface.shape ?? 'grid';
+      const sampleCols = Math.max(8, surface.resolution?.[0] ?? 41);
+      const sampleRows = Math.max(8, surface.resolution?.[1] ?? 41);
+      const points: {position: [number, number, number]; value: number}[] = [];
+
+      if (shape === 'grid' || shape === 'paraboloid' || shape === 'saddle') {
+        const values = shape === 'grid'
+          ? surface.z
+          : Array.from({length: sampleRows}, (_row, row) => {
+              const y = yRange[0] + (row / (sampleRows - 1)) * (yRange[1] - yRange[0]);
+              return Array.from({length: sampleCols}, (_col, col) => {
+                const x = xRange[0] + (col / (sampleCols - 1)) * (xRange[1] - xRange[0]);
+                return shape === 'paraboloid'
+                  ? (x * x + y * y) / 4
+                  : (x * x - y * y) / 6;
+              });
+            });
+        const flat = values.flat();
+        const lo = Math.min(...flat);
+        const hi = Math.max(...flat);
+        const span = Math.max(1e-6, hi - lo);
+        for (let row = 0; row < values.length; row++) {
+          const yValue = yRange[0] + (row / (values.length - 1)) * (yRange[1] - yRange[0]);
+          for (let col = 0; col < values[0].length; col++) {
+            const xValue = xRange[0] + (col / (values[0].length - 1)) * (xRange[1] - xRange[0]);
+            const value = values[row][col];
+            points.push({
+              position: [worldX(xValue), ((value - lo) / span) * 2.6, worldZ(yValue)],
+              value,
+            });
+          }
+        }
+      } else {
+        for (let row = 0; row < sampleRows; row++) {
+          const v = row / (sampleRows - 1);
+          for (let col = 0; col < sampleCols; col++) {
+            const u = (col / (sampleCols - 1)) * Math.PI * 2;
+            let position: [number, number, number];
+            if (shape === 'sphere') {
+              const polar = v * Math.PI;
+              position = [
+                Math.sin(polar) * Math.cos(u) * 1.8,
+                Math.cos(polar) * 1.8 + 1.5,
+                Math.sin(polar) * Math.sin(u) * 1.8,
+              ];
+            } else if (shape === 'torus') {
+              const tube = v * Math.PI * 2;
+              const ring = 1.55 + 0.55 * Math.cos(tube);
+              position = [
+                ring * Math.cos(u),
+                0.55 * Math.sin(tube) + 1.4,
+                ring * Math.sin(u),
+              ];
+            } else {
+              position = [
+                1.15 * Math.cos(u),
+                (v * 2 - 1) * 1.2 + 1.25,
+                1.15 * Math.sin(u),
+              ];
+            }
+            points.push({position, value: position[1]});
+          }
+        }
+      }
+
+      const values = points.map(point => point.value);
+      const lo = Math.min(...values);
+      const hi = Math.max(...values);
+      const span = Math.max(1e-6, hi - lo);
       const colorAt = (value: number) => {
-        const t = (value - minZ) / spanZ;
+        const t = (value - lo) / span;
         if (t < 0.55) return cold.clone().lerp(mid, t / 0.55);
         return mid.clone().lerp(warm, (t - 0.55) / 0.45);
       };
-
-      for (let row = 0; row < rows; row++) {
-        const yValue =
-          yRange[0] + (row / (rows - 1)) * (yRange[1] - yRange[0]);
-        for (let col = 0; col < cols; col++) {
-          const xValue =
-            xRange[0] + (col / (cols - 1)) * (xRange[1] - xRange[0]);
-          const zValue = surface.z[row][col];
-          positions.push(worldX(xValue), height(zValue), worldZ(yValue));
-          const color = colorAt(zValue);
-          colors.push(color.r, color.g, color.b);
-        }
+      const cols = shape === 'grid' || shape === 'paraboloid' || shape === 'saddle'
+        ? (shape === 'grid' ? surface.z[0].length : sampleCols)
+        : sampleCols;
+      for (const point of points) {
+        positions.push(...point.position);
+        const color = colorAt(point.value);
+        colors.push(color.r, color.g, color.b);
       }
       for (let row = 0; row < rows - 1; row++) {
         for (let col = 0; col < cols - 1; col++) {

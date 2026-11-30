@@ -9,6 +9,7 @@ import {
 import type {Beat} from '../types';
 import {rectFor} from './composite-layout';
 import {panelContent} from './composite-panels';
+import {revealStagger} from '../motion-primitives';
 
 import {focusFlow} from '../shared';
 
@@ -43,15 +44,7 @@ export function buildComposite(
   });
 
   const extras: ThreadGenerator[] = [
-    all(
-      ...nodes.map((node, nodeIndex) =>
-        all(
-          waitFor(nodeIndex * 0.07),
-          node.opacity(1, 0.35, easeOutCubic),
-          node.scale(1, 0.35, easeOutCubic),
-        ),
-      ),
-    ),
+    revealStagger(nodes, {duration: 0.35, stagger: 0.07, maxMoving: 3}),
     focusFlow(beat, nodes, true),
   ];
   recordCueMotion(Math.min(nodes.length, 8));

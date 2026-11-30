@@ -1,5 +1,5 @@
 import type {CompositePanel} from '../types';
-import {CONTENT_WIDTH, LEFT} from '../shared';
+import {CONTENT_FRAME} from '../frame';
 
 export interface RectSpec {
   x: number;
@@ -9,10 +9,10 @@ export interface RectSpec {
 }
 
 export const GAP = 18;
-export const X0 = LEFT;
-export const X1 = LEFT + CONTENT_WIDTH;
-export const Y0 = -246;
-export const Y1 = 402;
+export const X0 = CONTENT_FRAME.left;
+export const X1 = CONTENT_FRAME.right;
+export const Y0 = CONTENT_FRAME.top + 4;
+export const Y1 = CONTENT_FRAME.bottom;
 
 export const REGIONS: Record<string, RectSpec> = {
   left: {x: 0, y: 0, width: 0.5, height: 1},

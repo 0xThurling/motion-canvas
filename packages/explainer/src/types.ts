@@ -152,6 +152,8 @@ export interface FormulaPart {
 }
 
 export interface Surface3D {
+  shape?: 'grid' | 'sphere' | 'torus' | 'cylinder' | 'paraboloid' | 'saddle';
+  resolution?: [number, number];
   heading?: string;
   subheading?: string;
   x_label?: string;
