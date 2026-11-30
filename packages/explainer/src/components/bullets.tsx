@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -147,5 +148,10 @@ export function buildBullets(beat: Beat, index: number, chrome: Layout): BuiltBe
     list,
   );
 
-  return {root, staggered: rows, extras: [focusFlow(beat, rows, true)]};
+  return {
+    root,
+    staggered: rows,
+    extras: [focusFlow(beat, rows, true)],
+    bbox: contentBox(0, 20, CONTENT_WIDTH, 460),
+  };
 }

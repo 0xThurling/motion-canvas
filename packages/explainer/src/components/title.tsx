@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -182,6 +183,7 @@ export function buildTitle(beat: Beat, index: number, chrome: Layout): BuiltBeat
   return {
     root,
     staggered,
+    bbox: contentBox(0, 0, CONTENT_WIDTH, 620),
     extras: [
       chain(
         waitFor(0.35),

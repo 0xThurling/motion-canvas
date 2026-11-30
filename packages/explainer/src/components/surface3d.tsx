@@ -8,6 +8,7 @@ import {
   CONTENT_WIDTH,
   H,
   addAll,
+  contentBox,
   header,
   scenes,
   theme,
@@ -425,5 +426,6 @@ export function buildSurface3D(
     root,
     staggered: [],
     extras,
+    bbox: contentBox(0, 84, 1500, 560),
   };
 }

@@ -27,6 +27,7 @@ import type {
 } from './types';
 import {cuesFor, runCues, scheduleCues} from './cues';
 import {fitFontSize} from './text';
+import {contentBox} from './frame';
 import {
   clampedDuration,
   configureRuntime,
@@ -309,6 +310,7 @@ export {
   clampedDuration,
   codeFontSize,
   configureRuntime,
+  contentBox,
   cueDelay,
   fitBody,
   fitTitle,

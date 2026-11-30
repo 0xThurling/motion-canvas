@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -147,5 +148,10 @@ export function buildCompare(beat: Beat, index: number, chrome: Layout): BuiltBe
     </Circle>,
   );
 
-  return {root, staggered: groups, extras: [focusFlow(beat, groups, true)]};
+  return {
+    root,
+    staggered: groups,
+    extras: [focusFlow(beat, groups, true)],
+    bbox: contentBox(0, 80, CONTENT_WIDTH, 500),
+  };
 }

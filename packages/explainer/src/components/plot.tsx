@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -87,6 +88,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor} from '../cues';
+import {trace as traceMotion} from '../motion-primitives';
 import {recordCueMotion} from '../motion';
 
 export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat {
@@ -247,8 +249,10 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
       chain(
         waitFor(cueDelay(beat, seriesIndex, 0.2 + seriesIndex * 0.2)),
         all(
-          glow().end(1, 1.0, easeOutCubic),
-          line().end(1, 1.0, easeOutCubic),
+          traceMotion(value => {
+            glow().end(value);
+            line().end(value);
+          }, 1.0),
           chain(
             trace().opacity(1, 0.15),
             ...points
@@ -337,5 +341,15 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
   }
 
   recordCueMotion(Math.min(series.length + (beat.annotations?.length ?? 0), 6));
-  return {root, staggered: dots, extras: curveAnimations};
+  return {
+    root,
+    staggered: dots,
+    extras: curveAnimations,
+    bbox: contentBox(
+      (plotLeft + plotRight) / 2,
+      (plotTop + plotBottom) / 2,
+      plotRight - plotLeft + 260,
+      plotBottom - plotTop + 180,
+    ),
+  };
 }

@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -86,6 +87,7 @@ import {
   withAlpha,
   type BuiltBeat,
 } from '../shared';
+import {trace} from '../motion-primitives';
 import {recordCueMotion} from '../motion';
 
 export function buildBars(beat: Beat, index: number, chrome: Layout): BuiltBeat {
@@ -183,7 +185,7 @@ export function buildBars(beat: Beat, index: number, chrome: Layout): BuiltBeat 
       chain(
         waitFor(cueDelay(beat, i, 0.15 + i * 0.12)),
         all(
-          bar().height(height, 0.8, easeOutCubic),
+          trace(value => bar().height(height * value), 0.8),
           chain(
             waitFor(0.45),
             all(
@@ -215,5 +217,10 @@ export function buildBars(beat: Beat, index: number, chrome: Layout): BuiltBeat 
   }
 
   recordCueMotion(Math.min(bars.length, 5));
-  return {root, staggered: [], extras: animations};
+  return {
+    root,
+    staggered: [],
+    extras: animations,
+    bbox: contentBox(0, 170, totalWidth + 100, maxHeight + 220),
+  };
 }

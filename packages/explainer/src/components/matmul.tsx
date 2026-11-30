@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -366,5 +367,10 @@ export function buildMatMul(beat: Beat, index: number, chrome: Layout): BuiltBea
     );
   };
   extras.push(animate());
-  return {root, staggered: [], extras};
+  return {
+    root,
+    staggered: [],
+    extras,
+    bbox: contentBox(0, 20, aWidth + bWidth * 2 + 300, 560),
+  };
 }

@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -192,5 +193,10 @@ export function buildMatrix(beat: Beat, index: number, chrome: Layout): BuiltBea
     );
   }
 
-  return {root, staggered: cells, extras: []};
+  return {
+    root,
+    staggered: cells,
+    extras: [],
+    bbox: contentBox(0, 90, CONTENT_WIDTH - 100, 520),
+  };
 }

@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -154,5 +155,10 @@ export function buildOutro(beat: Beat, index: number, chrome: Layout): BuiltBeat
     />,
   );
 
-  return {root, staggered: rows, extras: []};
+  return {
+    root,
+    staggered: rows,
+    extras: [],
+    bbox: contentBox(0, 20, CONTENT_WIDTH, 460),
+  };
 }

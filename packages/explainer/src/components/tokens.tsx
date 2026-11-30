@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -87,6 +88,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
+import {trace} from '../motion-primitives';
 import {recordCueMotion} from '../motion';
 
 export function buildTokens(beat: Beat, index: number, chrome: Layout): BuiltBeat {
@@ -169,7 +171,10 @@ export function buildTokens(beat: Beat, index: number, chrome: Layout): BuiltBea
     arcs.push(
       chain(
         waitFor(cueDelay(beat, link.target, 0.2)),
-        all(line().end(1, 0.55, easeOutCubic), line().opacity(0.3 + weight * 0.65, 0.4)),
+        all(
+          trace(value => line().end(value), 0.55),
+          line().opacity(0.3 + weight * 0.65, 0.4),
+        ),
       ),
     );
   });
@@ -289,5 +294,10 @@ export function buildTokens(beat: Beat, index: number, chrome: Layout): BuiltBea
   };
   arcs.push(tokenFocus());
   recordCueMotion(Math.min((beat.links?.length ?? 0) + 1, 6));
-  return {root, staggered: pills, extras: arcs};
+  return {
+    root,
+    staggered: pills,
+    extras: arcs,
+    bbox: contentBox(0, pillY, total, 420),
+  };
 }

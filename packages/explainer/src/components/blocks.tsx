@@ -21,6 +21,7 @@ import {
   CONTENT_WIDTH,
   H,
   addAll,
+  contentBox,
   header,
   scenes,
   storyboard,
@@ -167,5 +168,11 @@ export function buildBlocks(beat: Beat, index: number, chrome: Layout): BuiltBea
     };
   }
 
-  return {root, staggered: [], extras, camera};
+  return {
+    root,
+    staggered: [],
+    extras,
+    camera,
+    bbox: contentBox(0, refs.panel.y(), refs.panelWidth, refs.panelHeight),
+  };
 }

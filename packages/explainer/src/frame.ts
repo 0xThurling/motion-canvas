@@ -54,6 +54,22 @@ export function measureContent(root: Node): ContentBounds | null {
   }
 }
 
+export function contentBox(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): ContentBounds {
+  return {
+    left: x - width / 2,
+    right: x + width / 2,
+    top: y - height / 2,
+    bottom: y + height / 2,
+    width,
+    height,
+  };
+}
+
 export function auditBounds(
   bounds: ContentBounds | null,
   frame: FrameRect = CONTENT_FRAME,

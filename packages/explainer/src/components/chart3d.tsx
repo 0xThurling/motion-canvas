@@ -13,11 +13,13 @@ import {
 
 import type {Beat} from '../types';
 import {focusFlow} from '../shared';
+import {trace} from '../motion-primitives';
 import {recordCueMotion} from '../motion';
 import {
   CONTENT_WIDTH,
   H,
   addAll,
+  contentBox,
   cueDelay,
   header,
   scenes,
@@ -293,7 +295,7 @@ export function buildChart3D(beat: Beat, index: number, chrome: Layout): BuiltBe
         all(
           waitFor(cueDelay(beat, entry.column, 0.15 + entry.column * 0.09 + bar.row * 0.04)),
           barNode.opacity(1, 0.25, easeOutCubic),
-          barNode.scale([1, 1], 0.55, easeOutCubic),
+          trace(value => barNode.scale([1, 0.02 + 0.98 * value]), 0.55),
         ),
       );
     }
@@ -340,5 +342,10 @@ export function buildChart3D(beat: Beat, index: number, chrome: Layout): BuiltBe
   const focus = focusFlow(beat, categoryNodes, true);
   if (focus) extras.push(focus);
 
-  return {root, staggered: [], extras};
+  return {
+    root,
+    staggered: [],
+    extras,
+    bbox: contentBox(0, 84, 1500, 580),
+  };
 }

@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -160,5 +161,6 @@ export function buildFormula(beat: Beat, index: number, chrome: Layout): BuiltBe
     root,
     staggered: [textOpacity(formulaNode)],
     extras,
+    bbox: contentBox(0, 90, CONTENT_WIDTH - 120, 360),
   };
 }

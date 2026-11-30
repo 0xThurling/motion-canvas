@@ -19,6 +19,7 @@ import {
   H,
   LEFT,
   addAll,
+  contentBox,
   header,
   scenes,
   theme,
@@ -48,5 +49,10 @@ export function buildComposite(
     focusFlow(beat, nodes, true),
   ];
   recordCueMotion(Math.min(nodes.length, 8));
-  return {root, staggered: [], extras};
+  return {
+    root,
+    staggered: [],
+    extras,
+    bbox: contentBox(0, 78, 1680, 652),
+  };
 }

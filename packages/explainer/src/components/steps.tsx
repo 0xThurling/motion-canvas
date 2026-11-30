@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -159,5 +160,10 @@ export function buildSteps(beat: Beat, index: number, chrome: Layout): BuiltBeat
   });
 
   extras.push(focusFlow(beat, groups, true));
-  return {root, staggered: groups, extras};
+  return {
+    root,
+    staggered: groups,
+    extras,
+    bbox: contentBox(0, 60, CONTENT_WIDTH, 460),
+  };
 }

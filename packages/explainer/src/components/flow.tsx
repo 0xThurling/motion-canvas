@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -86,6 +87,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor, runCues, scheduleCues} from '../cues';
+import {trace} from '../motion-primitives';
 import {routeLink} from '../flow-routing';
 import {recordCueMotion} from '../motion';
 
@@ -507,7 +509,7 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
           chain(
             waitFor(0.22),
             all(
-              linkData.path.end(1, 0.9, easeInOutCubic),
+              trace(value => linkData.path.end(value), 0.9),
               chain(
                 waitFor(0.7),
                 nodeRefs.get(targetId)?.scale(1.04, 0.3, easeOutCubic) ?? waitFor(0),
@@ -530,5 +532,18 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     );
   };
   extras.push(flowAnimation());
-  return {root, staggered: [], extras, camera};
+  return {
+    root,
+    staggered: [],
+    extras,
+    camera,
+    bbox: {
+      left: bounds.minX - 40,
+      right: bounds.maxX + 40,
+      top: bounds.minY - 60,
+      bottom: bounds.maxY + 40,
+      width: bounds.maxX - bounds.minX + 80,
+      height: bounds.maxY - bounds.minY + 100,
+    },
+  };
 }

@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -143,5 +144,10 @@ export function buildQuote(beat: Beat, index: number, chrome: Layout): BuiltBeat
       : undefined,
   );
 
-  return {root, staggered: [quote], extras: []};
+  return {
+    root,
+    staggered: [quote],
+    extras: [],
+    bbox: contentBox(0, 40, CONTENT_WIDTH - 120, 500),
+  };
 }

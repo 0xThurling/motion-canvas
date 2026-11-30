@@ -63,6 +63,7 @@ import {
   MARGIN,
   W,
   addAll,
+  contentBox,
   caption,
   clampedDuration,
   codeFontSize,
@@ -187,5 +188,10 @@ export function buildCode(beat: Beat, index: number, chrome: Layout): BuiltBeat 
   codeRef().selection(fullSelection);
 
   extras.push(focusFlowForCode());
-  return {root, staggered: [], extras};
+  return {
+    root,
+    staggered: [],
+    extras,
+    bbox: contentBox(0, 120, CONTENT_WIDTH, 610),
+  };
 }

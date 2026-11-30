@@ -100,7 +100,7 @@ export function makeBeatScene(board: Storyboard, beat: Beat, index: number) {
     setMotionBudget(beat.max_moving ?? 6);
     const chrome = new Layout({layout: false, width: W, height: H});
     const built = buildBeat(beat, index, chrome);
-    const bounds = measureContent(built.root);
+    const bounds = built.bbox ?? measureContent(built.root);
     built.bbox = bounds ?? undefined;
     (globalThis as any).__layout = {
       scene: index,

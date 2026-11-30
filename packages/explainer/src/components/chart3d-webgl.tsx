@@ -7,6 +7,7 @@ import {
   CONTENT_WIDTH,
   H,
   addAll,
+  contentBox,
   header,
   scenes,
   theme,
@@ -237,5 +238,6 @@ export function buildWebGLChart(
     root,
     staggered: [],
     extras: [layer.opacity(1, 0.45)],
+    bbox: contentBox(0, 84, 1500, 560),
   };
 }
