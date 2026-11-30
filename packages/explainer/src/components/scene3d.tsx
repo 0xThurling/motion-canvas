@@ -290,10 +290,10 @@ export function buildScene3D(beat: Beat, index: number, chrome: Layout): BuiltBe
   };
 
   const layer = new ThreeLayer({
-    x: -300,
+    x: -250,
     y: 30,
-    layerWidth: 1240,
-    layerHeight: 700,
+    layerWidth: 1180,
+    layerHeight: 680,
     setup: (threeScene, threeCamera) => {
       threeCamera.position.set(...(camera.position as Vec3));
       threeCamera.lookAt(...(camera.look_at as Vec3));
@@ -522,7 +522,7 @@ export function buildScene3D(beat: Beat, index: number, chrome: Layout): BuiltBe
     staggered: [],
     extras: [],
     bbox: {
-      left: -900,
+      left: -840,
       right: 760,
       top: -240,
       bottom: 380,
