@@ -160,6 +160,16 @@ export interface FormulaPart {
   until?: number;
 }
 
+export interface VectorItem {
+  label: string;
+  x: number;
+  y: number;
+  from_x?: number;
+  from_y?: number;
+  color?: string;
+  components?: boolean;
+}
+
 export interface Surface3D {
   shape?: 'grid' | 'sphere' | 'torus' | 'cylinder' | 'paraboloid' | 'saddle';
   resolution?: [number, number];
@@ -311,6 +321,11 @@ export interface Beat {
   chart3d?: Chart3D;
   composite?: CompositePanel[];
   surface3d?: Surface3D;
+  vectors?: VectorItem[];
+  components?: boolean;
+  show_angle?: boolean;
+  show_projection?: boolean;
+  show_unit?: boolean;
   overlays?: Overlay[];
   grid_steps?: BlockStep[];
   words?: WordTiming[];

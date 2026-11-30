@@ -9,6 +9,7 @@ import {buildBlocks} from './blocks';
 import {buildChart3D} from './chart3d';
 import {buildComposite} from './composite';
 import {buildSurface3D} from './surface3d';
+import {buildVectors} from './vectors';
 import {buildBullets} from './bullets';
 import {buildCode} from './code';
 import {buildCompare} from './compare';
@@ -34,6 +35,7 @@ export const BUILDERS: Record<string, Builder> = {
   chart3d: buildChart3D,
   composite: buildComposite,
   surface3d: buildSurface3D,
+  vectors: buildVectors,
   bars: buildBars,
   bullets: buildBullets,
   code: buildCode,

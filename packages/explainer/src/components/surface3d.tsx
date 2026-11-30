@@ -15,7 +15,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 
-function labelSprite(text: string, color = '#f3f4f6'): THREE.Sprite {
+function labelSprite(text: string, color = '#f3f4f6', scale = 1.9): THREE.Sprite {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
@@ -30,7 +30,7 @@ function labelSprite(text: string, color = '#f3f4f6'): THREE.Sprite {
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({map: texture, transparent: true, depthWrite: false}),
   );
-  sprite.scale.set(1.9, 0.48, 1);
+  sprite.scale.set(scale, scale * 0.25, 1);
   return sprite;
 }
 
@@ -283,6 +283,26 @@ export function buildSurface3D(
       const zLabel = labelSprite(surface.z_label ?? 'z', '#44D7C4');
       zLabel.position.set(cornerX - 0.35, 3.3, cornerZ);
       scene.add(zLabel);
+
+      const xTicks = 4;
+      for (let index = 0; index <= xTicks; index++) {
+        const value = xRange[0] + ((xRange[1] - xRange[0]) * index) / xTicks;
+        const tick = labelSprite(String(Math.round(value * 10) / 10), '#9aa1ab', 0.58);
+        tick.position.set(worldX(value), 0.12, cornerZ + 0.32);
+        scene.add(tick);
+        const yValue = yRange[0] + ((yRange[1] - yRange[0]) * index) / xTicks;
+        const yTick = labelSprite(String(Math.round(yValue * 10) / 10), '#9aa1ab', 0.58);
+        yTick.position.set(cornerX - 0.32, 0.12, worldZ(yValue));
+        scene.add(yTick);
+      }
+      if (shape === 'grid' && surface.z.length) {
+        for (let index = 0; index <= 4; index++) {
+          const value = minZ + ((maxZ - minZ) * index) / 4;
+          const tick = labelSprite(String(Math.round(value * 10) / 10), '#9aa1ab', 0.58);
+          tick.position.set(cornerX - 0.35, height(value), cornerZ);
+          scene.add(tick);
+        }
+      }
 
       let pathLine: THREE.Line | null = null;
       let pathPoints = 0;
