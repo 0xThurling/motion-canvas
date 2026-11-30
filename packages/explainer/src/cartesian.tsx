@@ -30,7 +30,7 @@ function niceStep(span: number): number {
   return factor * magnitude;
 }
 
-function ticks(min: number, max: number): number[] {
+export function niceTicks(min: number, max: number): number[] {
   const step = niceStep(max - min);
   const result: number[] = [];
   for (let value = Math.ceil(min / step) * step; value <= max + 1e-9; value += step) {
@@ -49,8 +49,8 @@ export function makeCartesianFrame(options: CartesianOptions): CartesianFrame {
     ...options,
     mapX,
     mapY,
-    xTicks: ticks(xRange[0], xRange[1]),
-    yTicks: ticks(yRange[0], yRange[1]),
+    xTicks: niceTicks(xRange[0], xRange[1]),
+    yTicks: niceTicks(yRange[0], yRange[1]),
     axisX: Math.max(left, Math.min(right, mapX(0))),
     axisY: Math.max(top, Math.min(bottom, mapY(0))),
   };

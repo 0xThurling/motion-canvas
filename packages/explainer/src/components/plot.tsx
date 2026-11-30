@@ -88,6 +88,7 @@ import {
   type BuiltBeat,
 } from '../shared';
 import {cuesFor} from '../cues';
+import {niceTicks} from '../cartesian';
 import {trace as traceMotion} from '../motion-primitives';
 import {recordCueMotion} from '../motion';
 
@@ -119,22 +120,13 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
   const mapY = (value: number) =>
     plotBottom - ((value - y0) / Math.max(1e-9, y1 - y0)) * (plotBottom - plotTop);
 
-  const ticks = 5;
-  const gridNodes: Node[] = [];
-  for (let i = 0; i <= ticks; i++) {
-    const tx = plotLeft + ((plotRight - plotLeft) * i) / ticks;
-    const ty = plotBottom - ((plotBottom - plotTop) * i) / ticks;
-    const valueX = x0 + ((x1 - x0) * i) / ticks;
-    const valueY = y0 + ((y1 - y0) * i) / ticks;
+  for (const value of niceTicks(x0, x1)) {
+    const tx = mapX(value);
+    if (tx < plotLeft - 1 || tx > plotRight + 1) continue;
     addAll(
       root,
       <Line
         points={[[tx, plotTop], [tx, plotBottom]]}
-        stroke={withAlpha(theme.muted, 0.12)}
-        lineWidth={1}
-      />,
-      <Line
-        points={[[plotLeft, ty], [plotRight, ty]]}
         stroke={withAlpha(theme.muted, 0.12)}
         lineWidth={1}
       />,
@@ -143,17 +135,29 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
         y={plotBottom + 30}
         width={90}
         textAlign={'center'}
-        text={formatTick(valueX)}
+        text={formatTick(value)}
         fill={theme.muted}
         fontFamily={theme.mono}
         fontSize={16}
+      />,
+    );
+  }
+  for (const value of niceTicks(y0, y1)) {
+    const ty = mapY(value);
+    if (ty < plotTop - 1 || ty > plotBottom + 1) continue;
+    addAll(
+      root,
+      <Line
+        points={[[plotLeft, ty], [plotRight, ty]]}
+        stroke={withAlpha(theme.muted, 0.12)}
+        lineWidth={1}
       />,
       <Txt
         x={plotLeft - 26}
         y={ty}
         width={90}
         textAlign={'right'}
-        text={formatTick(valueY)}
+        text={formatTick(value)}
         fill={theme.muted}
         fontFamily={theme.mono}
         fontSize={16}
@@ -247,7 +251,7 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     });
     curveAnimations.push(
       chain(
-        waitFor(cueDelay(beat, seriesIndex, 0.2 + seriesIndex * 0.2)),
+        waitFor(0.18 + seriesIndex * 0.15),
         all(
           traceMotion(value => {
             glow().end(value);
@@ -262,13 +266,18 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
           ),
           ...dots
             .slice(-item.points.length)
-            .map((dot, i) => chain(waitFor(i * 0.04), dot.opacity(1, 0.3))),
+            .map((dot, i) =>
+              chain(
+                waitFor((i / Math.max(1, item.points.length - 1)) * 0.95),
+                dot.opacity(1, 0.25),
+              ),
+            ),
         ),
       ),
     );
 
     const legendX = plotLeft + 20;
-    const legendY = plotTop - 30 + seriesIndex * 30;
+    const legendY = plotTop - 46 + seriesIndex * 30;
     addAll(
       root,
       <Line

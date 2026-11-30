@@ -173,6 +173,63 @@ export interface VectorItem {
   components?: boolean;
 }
 
+export interface Scene3DCamera {
+  position: [number, number, number];
+  look_at: [number, number, number];
+  fov?: number;
+  near?: number;
+  far?: number;
+}
+
+export interface Scene3DObject {
+  id: string;
+  type: 'point' | 'line' | 'polygon' | 'plane' | 'rays' | 'projection' | 'frustum' | 'label';
+  position?: [number, number, number];
+  start?: [number, number, number] | null;
+  end?: [number, number, number] | null;
+  points?: [number, number, number][];
+  size?: [number, number];
+  color?: string;
+  fill?: string;
+  opacity?: number;
+  label?: string;
+  source?: string;
+  plane_z?: number;
+  radius?: number;
+  width?: number;
+  dashed?: boolean;
+}
+
+export interface Scene3DAction {
+  target: string;
+  action: 'appear' | 'draw' | 'highlight' | 'move' | 'scale' | 'label';
+  anchor_word?: string;
+  label?: string;
+  offset?: number;
+  at?: number;
+  until?: number;
+  to?: [number, number, number];
+  value?: number;
+}
+
+export interface Scene3DInset {
+  enabled?: boolean;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  title?: string;
+  scale?: number;
+}
+
+export interface Scene3D {
+  camera: Scene3DCamera;
+  objects: Scene3DObject[];
+  actions: Scene3DAction[];
+  inset?: Scene3DInset;
+  background_grid?: boolean;
+}
+
 export interface Surface3D {
   shape?: 'grid' | 'sphere' | 'torus' | 'cylinder' | 'paraboloid' | 'saddle';
   resolution?: [number, number];
@@ -328,6 +385,7 @@ export interface Beat {
   composite?: CompositePanel[];
   surface3d?: Surface3D;
   vectors?: VectorItem[];
+  scene3d?: Scene3D;
   components?: boolean;
   show_angle?: boolean;
   show_projection?: boolean;
