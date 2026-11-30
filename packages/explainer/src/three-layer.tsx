@@ -63,6 +63,19 @@ export class ThreeLayer extends Node {
     this.drawChildren(context);
   }
 
+  public projectPoint(point: [number, number, number]): {
+    x: number;
+    y: number;
+    visible: boolean;
+  } {
+    const vector = new THREE.Vector3(...point).project(this.camera);
+    return {
+      x: (vector.x * this.layerWidth) / 2,
+      y: (-vector.y * this.layerHeight) / 2,
+      visible: vector.z < 1,
+    };
+  }
+
   public dispose(): void {
     this.renderer.dispose();
     this.scene.traverse(object => {

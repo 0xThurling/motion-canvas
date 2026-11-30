@@ -30,6 +30,7 @@ import {
 
 import {calloutLayer} from './annotations';
 import {applyCameraFraming, runCamera} from './camera';
+import {CONTENT_FRAME, auditBounds, measureContent} from './frame';
 import {captionLayer} from './captions';
 import {setMotionBudget} from './motion';
 import {overlayLayer} from './overlays';
@@ -99,6 +100,15 @@ export function makeBeatScene(board: Storyboard, beat: Beat, index: number) {
     setMotionBudget(beat.max_moving ?? 6);
     const chrome = new Layout({layout: false, width: W, height: H});
     const built = buildBeat(beat, index, chrome);
+    const bounds = measureContent(built.root);
+    built.bbox = bounds ?? undefined;
+    (globalThis as any).__layout = {
+      scene: index,
+      kind: beat.kind,
+      bbox: bounds,
+      frame: CONTENT_FRAME,
+      issues: auditBounds(bounds),
+    };
     built.extras.push(...captionLayer(chrome, beat));
     built.extras.push(...overlayLayer(chrome, beat));
     for (const node of built.staggered) {

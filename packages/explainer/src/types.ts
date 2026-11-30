@@ -99,6 +99,15 @@ export interface Bar {
   color?: string;
 }
 
+export interface Anchor3D {
+  text: string;
+  x: number;
+  y: number;
+  z: number;
+  space?: 'data' | 'world';
+  color?: string;
+}
+
 export interface ViewStep {
   target: string;
   at?: number;
@@ -163,6 +172,7 @@ export interface Surface3D {
   y_range?: [number, number];
   z: number[][];
   path?: number[][];
+  anchors?: Anchor3D[];
   orbit?: boolean;
   view_steps?: ViewStep[];
 }

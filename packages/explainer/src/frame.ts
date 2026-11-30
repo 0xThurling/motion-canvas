@@ -1,4 +1,6 @@
-/** Shared content frame and safe bands for layout. */
+/** Shared content frame, layout measurement, and safe-band auditing. */
+
+import type {Node} from '@motion-canvas/2d';
 
 export interface FrameRect {
   left: number;
@@ -8,6 +10,8 @@ export interface FrameRect {
   width: number;
   height: number;
 }
+
+export interface ContentBounds extends FrameRect {}
 
 /** Content area below the header and above the caption. */
 export const CONTENT_FRAME: FrameRect = {
@@ -33,6 +37,33 @@ export function inset(rect: FrameRect, amount: number): FrameRect {
   };
 }
 
-export function rect(x: number, y: number, width: number, height: number) {
-  return {x, y, width, height};
+export function measureContent(root: Node): ContentBounds | null {
+  try {
+    const box = root.cacheBBox();
+    if (!box || box.width <= 0 || box.height <= 0) return null;
+    const corners = box.transformCorners(root.localToWorld());
+    const xs = corners.map(point => point.x);
+    const ys = corners.map(point => point.y);
+    const left = Math.min(...xs);
+    const right = Math.max(...xs);
+    const top = Math.min(...ys);
+    const bottom = Math.max(...ys);
+    return {left, right, top, bottom, width: right - left, height: bottom - top};
+  } catch {
+    return null;
+  }
+}
+
+export function auditBounds(
+  bounds: ContentBounds | null,
+  frame: FrameRect = CONTENT_FRAME,
+  tolerance = 2,
+): string[] {
+  if (!bounds) return [];
+  const issues: string[] = [];
+  if (bounds.left < frame.left - tolerance) issues.push('content leaves the left edge');
+  if (bounds.right > frame.right + tolerance) issues.push('content leaves the right edge');
+  if (bounds.top < frame.top - tolerance) issues.push('content enters the header band');
+  if (bounds.bottom > frame.bottom + tolerance) issues.push('content enters the caption band');
+  return issues;
 }

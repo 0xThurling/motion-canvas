@@ -1,5 +1,6 @@
-import {Layout, Txt} from '@motion-canvas/2d';
+import {Layout, Line, Txt} from '@motion-canvas/2d';
 import * as THREE from 'three';
+import {all, useTime, waitFor} from '@motion-canvas/core';
 
 import type {Beat, Surface3D} from '../types';
 import {ThreeLayer} from '../three-layer';
@@ -87,7 +88,8 @@ export function buildSurface3D(
   );
   const xRange = surface.x_range ?? [-2, 2];
   const yRange = surface.y_range ?? [-2, 2];
-  const shaped = (surface.shape ?? 'grid') !== 'grid';
+  const shape = surface.shape ?? 'grid';
+  const shaped = shape !== 'grid';
   const rows = shaped ? (surface.resolution?.[1] ?? 41) : surface.z.length;
   const cols = shaped ? (surface.resolution?.[0] ?? 41) : surface.z[0]?.length ?? 0;
   const minZ = surface.z.length ? Math.min(...surface.z.flat()) : 0;
@@ -121,7 +123,6 @@ export function buildSurface3D(
       const mid = new THREE.Color('#44D7C4');
       const warm = new THREE.Color('#F5C451');
 
-      const shape = surface.shape ?? 'grid';
       const sampleCols = Math.max(8, surface.resolution?.[0] ?? 41);
       const sampleRows = Math.max(8, surface.resolution?.[1] ?? 41);
       const points: {position: [number, number, number]; value: number}[] = [];
@@ -376,9 +377,53 @@ export function buildSurface3D(
   });
   root.add(layer);
 
+  const extras: any[] = [layer.opacity(1, 0.5)];
+  const anchors = surface.anchors ?? [];
+  if (anchors.length > 0) {
+    const items = anchors.map(anchor => {
+      const world: [number, number, number] =
+        anchor.space === 'world' || shape !== 'grid'
+          ? [anchor.x, anchor.y, anchor.z]
+          : [worldX(anchor.x), height(anchor.z), worldZ(anchor.y)];
+      const label = new Txt({
+        text: anchor.text,
+        fill: anchor.color ?? theme.accent_alt,
+        fontFamily: theme.mono,
+        fontSize: 17,
+        opacity: 0,
+      });
+      const leader = new Line({
+        points: [[0, 0], [0, 0]],
+        stroke: anchor.color ?? theme.accent_alt,
+        lineWidth: 1.5,
+        opacity: 0,
+      });
+      chrome.add(leader);
+      chrome.add(label);
+      return {label, leader, world};
+    });
+    extras.push((function* () {
+      yield* waitFor(0.5);
+      yield* all(
+        ...items.map(item => item.label.opacity(1, 0.3)),
+        ...items.map(item => item.leader.opacity(0.55, 0.3)),
+      );
+      while (useTime() < (beat.duration ?? 8) - 0.2) {
+        for (const item of items) {
+          const point = layer.projectPoint(item.world);
+          const x = point.x;
+          const y = point.y + 34;
+          item.label.position([x + 34, y - 30]);
+          item.leader.points([[x, y], [x + 30, y - 28]]);
+        }
+        yield* waitFor(1 / 30);
+      }
+    })());
+  }
+
   return {
     root,
     staggered: [],
-    extras: [layer.opacity(1, 0.5)],
+    extras,
   };
 }

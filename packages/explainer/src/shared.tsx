@@ -195,6 +195,7 @@ interface BuiltBeat {
   staggered: Node[];
   extras: ThreadGenerator[];
   camera?: import('./camera').CameraPlan;
+  bbox?: import('./frame').ContentBounds;
 }
 
 function header(root: Layout, beat: Beat, index: number, total: number): void {
