@@ -375,6 +375,17 @@ function buildWebGLChart(
   const categories = chart.categories;
   const series = chart.series;
   const maxValue = chart.y_max ?? Math.max(1, ...series.flatMap(item => item.values));
+  const sceneStart = beat.start ?? 0;
+  const duration = beat.duration ?? 8;
+  const focusCues = (beat.cues ?? []).filter(
+    cue => cue.type === 'focus' && cue.at != null,
+  );
+  const cueForColumn = (column: number) =>
+    focusCues.find(cue => (cue.index ?? -1) === column)?.at as number | undefined;
+  const revealAt = (column: number) =>
+    cueForColumn(column) != null
+      ? Math.max(0.35, (cueForColumn(column) as number) - sceneStart - 0.2)
+      : 0.35 + (column / Math.max(1, categories.length)) * Math.max(1, duration - 2);
 
   if (chart.heading) {
     chrome.add(
@@ -430,7 +441,8 @@ function buildWebGLChart(
       const bars: {
         mesh: THREE.Mesh;
         height: number;
-        delay: number;
+        revealAt: number;
+        column: number;
         color: THREE.Color;
       }[] = [];
       const columns = categories.length;
@@ -458,7 +470,8 @@ function buildWebGLChart(
           bars.push({
             mesh,
             height,
-            delay: column * 0.08 + row * 0.05,
+            revealAt: revealAt(column) + row * 0.04,
+            column,
             color,
           });
         });
@@ -480,15 +493,34 @@ function buildWebGLChart(
       const ease = (value: number) => 1 - Math.pow(1 - value, 3);
       return (time: number) => {
         for (const bar of bars) {
+          const local = time - sceneStart;
           const progress = ease(
-            Math.max(0, Math.min(1, (time - 0.35 - bar.delay) / 0.85)),
+            Math.max(0, Math.min(1, (local - bar.revealAt) / 0.85)),
           );
           bar.mesh.scale.y = Math.max(0.001, bar.height * progress);
+          const active =
+            focusCues.length > 0 &&
+            (focusCues[focusCues.length - 1].index ?? 0) === bar.column;
+          const material = bar.mesh.material as THREE.MeshStandardMaterial;
+          material.emissive.setHex(active ? 0x1c2410 : 0x000000);
         }
+        const local = time - sceneStart;
+        const activeColumn = focusCues.reduce(
+          (current, cue) =>
+            cue.at != null && cue.at - sceneStart <= local
+              ? (cue.index ?? current)
+              : current,
+          0,
+        );
+        const focusX = (activeColumn - (columns - 1) / 2) * 1.45;
         const angle = -0.62 + Math.sin(time * 0.18) * 0.14;
         const radius = 8.6;
-        camera.position.set(Math.sin(angle) * radius, 6.0, Math.cos(angle) * radius);
-        camera.lookAt(0, 1.5, 0);
+        camera.position.set(
+          focusX + Math.sin(angle) * radius,
+          6.0,
+          Math.cos(angle) * radius,
+        );
+        camera.lookAt(focusX, 1.5, 0);
       };
     },
   });

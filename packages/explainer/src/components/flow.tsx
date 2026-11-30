@@ -465,6 +465,7 @@ export function buildFlow(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     const scheduled = scheduleCues(valid, beat, storyboard.lead_in ?? 0.45, {
       maxHold: 2.0,
       tail: 0.2,
+      lead: 0.18,
     });
     const revealNode = function* (id: string): ThreadGenerator {
       if (revealed.has(id)) return;

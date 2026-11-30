@@ -172,6 +172,7 @@ function* focusFlow(
 
   const steps = scheduleCues(focuses, beat, storyboard.lead_in ?? 0.45, {
     maxHold: 1.8,
+    lead: 0.14,
   });
   yield* runCues(
     steps,

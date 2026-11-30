@@ -245,12 +245,16 @@ export function buildSurface3D(
       }
 
       const ease = (value: number) => 1 - Math.pow(1 - value, 3);
+      const start = (beat.start ?? 0) + 0.8;
+      const end = (beat.start ?? 0) + Math.max(2.4, (beat.duration ?? 8) - 1.2);
       return (time: number) => {
         const angle = -0.66 + Math.sin(time * 0.14) * 0.12;
         camera.position.set(Math.sin(angle) * 9.4, 6.2, Math.cos(angle) * 9.4);
         camera.lookAt(0, 1.1, 0);
         if (pathLine) {
-          const progress = ease(Math.max(0, Math.min(1, (time - 0.8) / 3.2)));
+          const progress = ease(
+            Math.max(0, Math.min(1, (time - start) / Math.max(1, end - start))),
+          );
           pathLine.geometry.setDrawRange(
             0,
             Math.max(2, Math.floor(pathPoints * progress)),

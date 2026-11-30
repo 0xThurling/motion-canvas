@@ -85,6 +85,7 @@ import {
   withAlpha,
   type BuiltBeat,
 } from '../shared';
+import {cuesFor} from '../cues';
 
 export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
@@ -282,7 +283,8 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     );
   });
 
-  for (const annotation of beat.annotations ?? []) {
+  const annotationCues = cuesFor(beat, 'focus');
+  for (const [annotationIndex, annotation] of (beat.annotations ?? []).entries()) {
     const ax = mapX(annotation.x);
     const ay = mapY(annotation.y);
     const note = textOpacity(
@@ -307,7 +309,12 @@ export function buildPlot(beat: Beat, index: number, chrome: Layout): BuiltBeat 
       </Layout>,
     );
     root.add(note);
-    curveAnimations.push(chain(waitFor(1.0), note.opacity(1, 0.4)));
+    const cue = annotationCues[annotationIndex];
+    const at =
+      cue?.at != null
+        ? Math.max(0.1, cue.at - (beat.start ?? 0) - 0.45 - 0.15)
+        : 1.0 + annotationIndex * 0.3;
+    curveAnimations.push(chain(waitFor(at), note.opacity(1, 0.4)));
   }
 
   if (beat.caption) {

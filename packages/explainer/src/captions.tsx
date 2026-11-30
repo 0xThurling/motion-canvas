@@ -74,7 +74,7 @@ export function captionLayer(root: Layout, beat: Beat): ThreadGenerator[] {
   let current: Chunk | null = null;
   let previousEnded = true;
   normalized.forEach((word, index) => {
-    if (!current || previousEnded || current.words.length >= 18) {
+    if (!current || previousEnded || current.words.length >= 26) {
       current = {
         layout: new Layout({
           layout: true,

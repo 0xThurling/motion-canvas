@@ -130,6 +130,13 @@ export interface Overlay {
   until?: number;
 }
 
+export interface FormulaPart {
+  tex: string;
+  label?: string;
+  at?: number;
+  until?: number;
+}
+
 export interface Surface3D {
   heading?: string;
   subheading?: string;
@@ -143,7 +150,7 @@ export interface Surface3D {
 }
 
 export interface CompositePanel {
-  kind?: 'formula' | 'text' | 'metric' | 'badge' | 'blocks';
+  kind?: 'formula' | 'text' | 'metric' | 'badge' | 'blocks' | 'plot' | 'code';
   region?: 'left' | 'right' | 'top' | 'bottom' | 'main' | 'sidebar';
   x?: number;
   y?: number;
@@ -152,6 +159,8 @@ export interface CompositePanel {
   heading?: string;
   content?: string;
   grid?: BlockGrid;
+  series?: PlotSeries[];
+  code?: CodeSample;
   accent?: string;
   font_size?: number;
 }
@@ -234,6 +243,7 @@ export interface Beat {
   right?: Side;
   code?: CodeSample;
   formula?: string;
+  formula_parts?: FormulaPart[];
   attribution?: string;
   accent?: string;
   caption?: string;

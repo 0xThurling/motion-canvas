@@ -1,4 +1,4 @@
-import {Latex, Layout, Rect, Txt} from '@motion-canvas/2d';
+import {Latex, Layout, Line, Rect, Txt} from '@motion-canvas/2d';
 import {
   all,
   easeOutCubic,
@@ -231,6 +231,79 @@ function panelContent(
       valueFontSize: Math.min(22, cellHeight / 3),
       labelFontSize: 12,
     });
+  } else if (kind === 'plot' && panel.series && panel.series.length > 0) {
+    const series = panel.series;
+    const xs = series.flatMap(item => item.points.map(point => point[0]));
+    const ys = series.flatMap(item => item.points.map(point => point[1]));
+    const x0 = Math.min(...xs);
+    const x1 = Math.max(...xs);
+    const y0 = Math.min(0, ...ys);
+    const y1 = Math.max(...ys);
+    const width = rect.width - 90;
+    const height = contentHeight - 40;
+    const mapPoint = (x: number, y: number): [number, number] => [
+      -width / 2 + ((x - x0) / Math.max(1e-9, x1 - x0)) * width,
+      contentY + height / 2 - ((y - y0) / Math.max(1e-9, y1 - y0)) * height,
+    ];
+    addAll(
+      node,
+      <Line
+        points={[
+          [-width / 2, contentY + height / 2],
+          [width / 2, contentY + height / 2],
+        ]}
+        stroke={theme.muted}
+        lineWidth={1.5}
+        endArrow
+      />,
+      <Line
+        points={[
+          [-width / 2, contentY + height / 2],
+          [-width / 2, contentY - height / 2],
+        ]}
+        stroke={theme.muted}
+        lineWidth={1.5}
+        endArrow
+      />,
+    );
+    const palette = [accent, theme.accent_alt, theme.warning, theme.accent_pink];
+    series.forEach((item, seriesIndex) => {
+      const points = item.points.map(point => mapPoint(point[0], point[1]));
+      addAll(
+        node,
+        <Line
+          points={points}
+          stroke={item.color ?? palette[seriesIndex % palette.length]}
+          lineWidth={4}
+          radius={16}
+        />,
+        ...points.map(point =>
+          <Rect
+            x={point[0]}
+            y={point[1]}
+            width={7}
+            height={7}
+            radius={3.5}
+            fill={item.color ?? palette[seriesIndex % palette.length]}
+          />,
+        ),
+      );
+    });
+  } else if (kind === 'code' && panel.code) {
+    addAll(
+      node,
+      <Txt
+        x={0}
+        y={contentY}
+        width={rect.width - 44}
+        textAlign={'left'}
+        text={panel.code.content}
+        fill={theme.foreground}
+        fontFamily={theme.mono}
+        fontSize={panel.font_size ?? Math.min(18, contentHeight / 6)}
+        lineHeight={'150%'}
+      />,
+    );
   } else {
     addAll(
       node,

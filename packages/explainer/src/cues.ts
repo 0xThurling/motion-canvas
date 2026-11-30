@@ -38,7 +38,12 @@ export function scheduleCues<T extends CueLike>(
   items: T[],
   beat: Beat,
   leadIn: number,
-  options: {maxHold?: number; tail?: number; restoreGap?: number} = {},
+  options: {
+    maxHold?: number;
+    tail?: number;
+    restoreGap?: number;
+    lead?: number;
+  } = {},
 ): CueStep<T>[] {
   const sceneStart = beat.start ?? 0;
   const duration = beat.duration ?? 0;
@@ -48,6 +53,7 @@ export function scheduleCues<T extends CueLike>(
   const tail = options.tail ?? 0.25;
   // Leave room for the restore animation before the next cue starts.
   const restoreGap = options.restoreGap ?? 0.32;
+  const lead = options.lead ?? 0;
   const restoreAt = Math.max(speechStart + 0.2, speechEnd + tail);
   const steps: CueStep<T>[] = [];
 
@@ -57,7 +63,7 @@ export function scheduleCues<T extends CueLike>(
     const absoluteAt = cue.at ?? fallbackAt;
     const at = Math.max(
       position > 0 ? steps[position - 1].at + 0.55 : 0,
-      Math.min(absoluteAt - sceneStart, Math.max(0.1, duration - 0.2)),
+      Math.min(absoluteAt - sceneStart - lead, Math.max(0.1, duration - 0.2)),
     );
     const absoluteUntil = cue.until ?? absoluteAt + maxHold;
     const until = Math.max(

@@ -120,6 +120,7 @@ export function buildCode(beat: Beat, index: number, chrome: Layout): BuiltBeat 
     if (focus.length === 0 || typeof beat.duration !== 'number') return;
     const steps = scheduleCues(focus, beat, storyboard.lead_in ?? 0.45, {
       maxHold: 1.8,
+    lead: 0.12,
     });
     yield* runCues(
       steps,

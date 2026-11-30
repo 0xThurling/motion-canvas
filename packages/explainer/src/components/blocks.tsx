@@ -93,6 +93,7 @@ export function buildBlocks(beat: Beat, index: number, chrome: Layout): BuiltBea
       const scheduled = scheduleCues(valid, beat, storyboard.lead_in ?? 0.45, {
         maxHold: 2.1,
         tail: 0.2,
+        lead: 0.18,
       });
       let focused: [number, number] | null = null;
       const restoreCell = (row: number, col: number) => {

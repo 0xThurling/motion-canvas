@@ -85,13 +85,15 @@ import {
   withAlpha,
   type BuiltBeat,
 } from '../shared';
+import {cuesFor} from '../cues';
 
 export function buildFormula(beat: Beat, index: number, chrome: Layout): BuiltBeat {
   const root = new Layout({layout: false, width: W, height: H});
   header(chrome, beat, index, scenes.length);
   const accent = beat.accent ?? theme.accent;
-  const formula = createRef<Node>();
+  const formula = createRef<Latex>();
   const tex = beat.formula ?? '';
+  const parts = beat.formula_parts ?? [];
   const formulaSize = Math.max(40, Math.min(88, 1400 / Math.max(12, tex.length * 0.32)));
 
   addAll(root, 
@@ -117,7 +119,7 @@ export function buildFormula(beat: Beat, index: number, chrome: Layout): BuiltBe
     />,
     <Latex
       ref={formula}
-      tex={tex}
+      tex={parts.length ? `{{${parts[0].tex}}}` : tex}
       fill={theme.foreground}
       fontSize={formulaSize}
       y={80}
@@ -125,9 +127,38 @@ export function buildFormula(beat: Beat, index: number, chrome: Layout): BuiltBe
   );
 
   const formulaNode = formula();
+  const extras: ThreadGenerator[] = [];
+  if (parts.length > 1) {
+    const cues = cuesFor(beat, 'formula');
+    const sceneStart = beat.start ?? 0;
+    let revealed = 1;
+    const rendered = () =>
+      parts
+        .slice(0, Math.max(1, revealed))
+        .map(part => `{{${part.tex}}}`)
+        .join('');
+    extras.push(
+      (function* () {
+        for (let index = 1; index < parts.length; index++) {
+          const cue = cues.find(item => (item.index ?? 0) === index);
+          const at = cue?.at != null ? cue.at - sceneStart - 0.18 : 0.5 + index * 0.8;
+          const wait = at - useTime();
+          if (wait > 0) yield* waitFor(wait);
+          revealed = index + 1;
+          yield* all(
+            formula().tex(rendered(), 0.45),
+            formula().scale(1.03, 0.18, easeOutCubic),
+            formula().scale(1, 0.3, easeOutCubic),
+          );
+        }
+      })(),
+    );
+  } else {
+    extras.push(focusFlow(beat, [formulaNode], true));
+  }
   return {
     root,
     staggered: [textOpacity(formulaNode)],
-    extras: [focusFlow(beat, [formulaNode], true)],
+    extras,
   };
 }
