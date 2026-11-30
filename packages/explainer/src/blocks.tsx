@@ -167,7 +167,13 @@ export function createCellGrid(
               text={cell.label}
               fill={theme.muted}
               fontFamily={theme.mono}
-              fontSize={labelFontSize}
+              fontSize={fitFontSize(
+                cell.label,
+                theme.mono,
+                cellWidth - 36,
+                labelFontSize,
+                10,
+              )}
               letterSpacing={0.5}
             />
           ) : null}
@@ -179,7 +185,14 @@ export function createCellGrid(
                 cell.state === 'normal' ? theme.foreground : color
               }
               fontFamily={theme.mono}
-              fontSize={valueFontSize}
+              fontSize={fitFontSize(
+                cell.value,
+                theme.mono,
+                cellWidth - 36,
+                valueFontSize,
+                12,
+                650,
+              )}
               fontWeight={650}
             />
           ) : null}

@@ -45,7 +45,7 @@ export function buildBlocks(beat: Beat, index: number, chrome: Layout): BuiltBea
     <Txt
       ref={stepLabel}
       x={0}
-      y={H / 2 - 112}
+      y={H / 2 - 148}
       width={CONTENT_WIDTH - 120}
       textAlign={'center'}
       text={''}
