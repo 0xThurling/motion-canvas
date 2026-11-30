@@ -154,13 +154,16 @@ export interface Overlay {
 }
 
 export interface FormulaPart {
+  id?: string;
   tex: string;
   label?: string;
+  bind?: string;
   at?: number;
   until?: number;
 }
 
 export interface VectorItem {
+  id?: string;
   label: string;
   x: number;
   y: number;
@@ -265,6 +268,9 @@ export interface Cue {
   row?: number;
   col?: number;
   label?: string;
+  id?: string;
+  tex?: string;
+  bind?: string;
   target?: string;
   zoom?: number;
   orbit?: boolean;
